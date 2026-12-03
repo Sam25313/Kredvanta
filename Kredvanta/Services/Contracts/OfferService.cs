@@ -94,7 +94,7 @@ public class OfferService : IOfferService
         var app = await _db.LoanApplications.Include(a => a.LoanProduct)
             .FirstAsync(a => a.Id == applicationId, ct);
 
-        var days = _config.GetValue<int?>("Offers:ValidityDays") ?? 7;   // placeholder: confirm with policy
+        var days = _config.GetValue<int?>("Offers:ValidityDays") ?? 7;
         var version = (await _db.LoanOffers.Where(o => o.LoanApplicationId == applicationId)
             .MaxAsync(o => (int?)o.Version, ct) ?? 0) + 1;
 

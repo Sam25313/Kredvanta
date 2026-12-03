@@ -11,7 +11,7 @@ using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Controllers;
 
-[Authorize(Roles = AppRoles.FinanceOfficer)]
+[Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.FinanceOfficer}")]
 [Route("staff/finance")]
 public class StaffFinanceController : Controller
 {

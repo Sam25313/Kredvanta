@@ -17,7 +17,7 @@ public static class StaffRoleLabels
         _ => role
     };
 
-    /// "Operations officer + Credit analyst"
+    /// "Loan officer + Credit analyst"
     public static string Describe(IEnumerable<string> roles)
     {
         var left = roles.Where(r => r != AppRoles.Borrower).ToHashSet();

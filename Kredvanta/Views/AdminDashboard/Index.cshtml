@@ -81,9 +81,15 @@
                 </div>
             }
 
-            @if (!Model.HasActiveCreditPolicy || !Model.HasActiveCreditManager)
+            @if (!Model.HasActiveCreditPolicy || !Model.HasActiveCreditManager || Model.RoleCoverage.Any(c => c.ActiveUsers == 0))
             {
                 <div class="d-flex flex-wrap gap-2 mt-3">
+                    @if (Model.RoleCoverage.Any(c => c.ActiveUsers == 0))
+                    {
+                        <a asp-controller="AdminStaff" asp-action="Create" class="btn btn-sm btn-primary">
+                            <i class="bi bi-person-plus me-1"></i>Create staff accounts for uncovered roles
+                        </a>
+                    }
                     @if (!Model.HasActiveCreditPolicy)
                     {
                         <a asp-controller="CreditPolicyManagement" asp-action="Index" class="btn btn-sm btn-outline-primary">

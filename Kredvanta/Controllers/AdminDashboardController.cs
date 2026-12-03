@@ -19,7 +19,7 @@ namespace Kredvanta.Controllers
         private static readonly string[] CoverageRoles =
         {
             AppRoles.LoanOfficer, AppRoles.KycOfficer, AppRoles.VerificationOfficer,
-            AppRoles.CreditAnalyst, AppRoles.CreditManager
+            AppRoles.CreditAnalyst, AppRoles.CreditManager, AppRoles.FinanceOfficer
         };
 
         private readonly ApplicationDbContext _context;

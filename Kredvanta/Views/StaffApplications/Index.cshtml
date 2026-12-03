@@ -3,11 +3,8 @@
 
 @{
     ViewData["Title"] = "Application Queue";
-    //Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
+    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
     var current = ViewBag.StatusFilter as LoanApplicationStatus?;
-}
-@{
-    Layout = "_StaffLayout";
 }
 
 <div class="container-fluid py-4">

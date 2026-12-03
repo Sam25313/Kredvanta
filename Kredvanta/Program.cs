@@ -143,6 +143,7 @@ builder.Services.AddScoped<IBorrowerJourneyService, BorrowerJourneyService>();
 
 builder.Services.AddScoped<IAppraisalService, AppraisalService>();
 builder.Services.AddScoped<ITransitionGuard, AssessmentGuard>();
+builder.Services.AddScoped<ITransitionGuard, KycGuard>();
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 builder.Services.AddScoped<IOfferService, OfferService>();
 builder.Services.AddScoped<ITransitionGuard, AgreementReadinessGuard>();

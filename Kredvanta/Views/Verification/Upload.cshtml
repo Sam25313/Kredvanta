@@ -162,6 +162,14 @@
         overflow-wrap: anywhere;
     }
 
+    #verificationCameraVideo {
+        width: 100%;
+        max-height: 70vh;
+        object-fit: contain;
+        background: #111827;
+        border-radius: 12px;
+    }
+
     .document-type-locked {
         background: #f5f7fb !important;
         color: #253653;
@@ -432,6 +440,13 @@
                                        id="File"
                                        accept=".pdf,.jpg,.jpeg,.png" />
 
+                                <button type="button"
+                                        class="btn btn-kredvanta mt-3"
+                                        id="openVerificationCamera">
+                                    <i class="bi bi-camera-fill me-2"></i>
+                                    Take a photo with camera
+                                </button>
+
                                 <span asp-validation-for="File"
                                       class="text-danger small d-block mt-2">
                                 </span>
@@ -611,16 +626,42 @@
     </div>
 </div>
 
+<div class="modal fade" id="verificationCameraModal" tabindex="-1" aria-labelledby="verificationCameraTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold" id="verificationCameraTitle">Take a document photo</h5>
+                    <div class="small text-muted" id="verificationCameraLabel"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info small mb-3">
+                    Place the whole document on a flat surface. Use natural light and keep all text and edges visible.
+                </div>
+                <video id="verificationCameraVideo" playsinline muted autoplay></video>
+                <canvas id="verificationCameraCanvas" class="d-none"></canvas>
+                <div class="text-danger small mt-2 d-none" id="verificationCameraError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-cancel" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-kredvanta" id="verificationCameraCapture">
+                    <i class="bi bi-camera-fill me-2"></i>Capture photo
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-
-            const documentType = document.getElementById("DocumentType") as HTMLSelectElement | null;
-            const fileInput = document.getElementById("File") as HTMLInputElement | null;
+            const documentType = document.getElementById("DocumentType");
+            const fileInput = document.getElementById("File");
             const selectedFile = document.getElementById("selectedFile");
-
             const guidanceTitle = document.getElementById("guidanceTitle");
             const guidanceText = document.getElementById("guidanceText");
             const fileHeading = document.getElementById("fileHeading");
@@ -628,134 +669,131 @@
             const acceptedFormats = document.getElementById("acceptedFormats");
 
             if (!fileInput || !selectedFile || !guidanceTitle || !guidanceText ||
-                !fileHeading || !fileDescription || !acceptedFormats) {
-                return;
-            }
+                !fileHeading || !fileDescription || !acceptedFormats) return;
 
             const nationalIdFront = "National ID - Front";
             const nationalIdBack = "National ID - Back";
 
-            function updateDocumentInstructions() {
-
-                if (!documentType) return;
-
-                const selectedType = documentType.value;
-
-                const isIdSide =
-                    selectedType === nationalIdFront ||
-                    selectedType === nationalIdBack;
-
+            function setInstructions(selectedType) {
+                const isIdSide = selectedType === nationalIdFront || selectedType === nationalIdBack;
                 if (isIdSide) {
-
-                    fileInput.accept = ".jpg,.jpeg,.png";
-
+                    fileInput.accept = "image/jpeg,image/png,.jpg,.jpeg,.png";
                     guidanceTitle.textContent = "National ID image requirements";
-
-                    guidanceText.textContent =
-                        "Upload a clear image of the " +
+                    guidanceText.textContent = "Upload a clear image of the " +
                         (selectedType === nationalIdFront ? "front" : "back") +
-                        " of your National ID. Ensure all details are visible.";
-
-                    fileHeading.textContent =
-                        selectedType === nationalIdFront
-                            ? "Upload the front of your National ID"
-                            : "Upload the back of your National ID";
-
-                    fileDescription.textContent =
-                        "Only JPG, JPEG and PNG image files are accepted for this document.";
-
-                    acceptedFormats.innerHTML =
-                        '<i class="bi bi-image me-1"></i> JPG, JPEG or PNG only';
-
+                        " of your National ID. Keep every edge and detail visible.";
+                    fileHeading.textContent = selectedType === nationalIdFront
+                        ? "Upload the front of your National ID"
+                        : "Upload the back of your National ID";
+                    fileDescription.textContent = "Only JPG, JPEG and PNG image files are accepted.";
+                    acceptedFormats.innerHTML = '<i class="bi bi-image me-1"></i> JPG, JPEG or PNG only';
                 } else {
-
-                    fileInput.accept = ".pdf,.jpg,.jpeg,.png";
-
+                    fileInput.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
                     guidanceTitle.textContent = "Identity document requirements";
-
-                    guidanceText.textContent =
-                        "Upload a complete, genuine and readable copy of your selected identity document.";
-
-                    fileHeading.textContent = "Choose your document file";
-
-                    fileDescription.textContent =
-                        "You can upload a PDF document or a clear image.";
-
-                    acceptedFormats.innerHTML =
-                        '<i class="bi bi-file-earmark me-1"></i> PDF, JPG, JPEG or PNG';
+                    guidanceText.textContent = "Upload a complete, genuine and readable copy of your selected identity document.";
+                    fileHeading.textContent = "Choose or photograph your document";
+                    fileDescription.textContent = "You can upload a PDF or take a clear photo.";
+                    acceptedFormats.innerHTML = '<i class="bi bi-file-earmark me-1"></i> PDF, JPG, JPEG or PNG';
                 }
-
-                // Clear an already-selected file when the document type changes.
-                fileInput.value = "";
-                selectedFile.textContent = "";
             }
 
             if (documentType) {
-                documentType.addEventListener("change", updateDocumentInstructions);
-                updateDocumentInstructions();
+                documentType.addEventListener("change", function () {
+                    setInstructions(documentType.value);
+                    fileInput.value = "";
+                    selectedFile.textContent = "";
+                });
+                setInstructions(documentType.value);
             } else {
-                // Dedicated National ID upload: the document type is hidden.
-                const lockedType: string = String("@Model.DocumentType");
-
-                const isLockedIdSide =
-                    lockedType === nationalIdFront ||
-                    lockedType === nationalIdBack;
-
-                if (isLockedIdSide) {
-                    fileInput.accept = ".jpg,.jpeg,.png";
-
-                    guidanceTitle.textContent = "National ID image requirements";
-
-                    guidanceText.textContent =
-                        "Upload a clear image of the " +
-                        (lockedType === nationalIdFront ? "front" : "back") +
-                        " of your National ID. Ensure all details are visible.";
-
-                    fileHeading.textContent =
-                        lockedType === nationalIdFront
-                            ? "Upload the front of your National ID"
-                            : "Upload the back of your National ID";
-
-                    fileDescription.textContent =
-                        "Only JPG, JPEG and PNG image files are accepted.";
-
-                    acceptedFormats.innerHTML =
-                        '<i class="bi bi-image me-1"></i> JPG, JPEG or PNG only';
-                }
+                setInstructions("@Model.DocumentType");
             }
 
-            // Display selected file safely.
-            fileInput.addEventListener("change", () => {
+            fileInput.addEventListener("change", function () {
                 selectedFile.textContent = "";
-
-                const file = fileInput.files?.[0];
-                if (!file) {
-                    return;
-                }
-
-                const sizeInMB = file.size / (1024 * 1024);
+                const file = fileInput.files && fileInput.files[0];
+                if (!file) return;
 
                 const name = document.createElement("span");
                 name.textContent = file.name;
-
                 const size = document.createElement("span");
-                size.textContent = " (" + sizeInMB.toFixed(2) + " MB)";
-
+                size.textContent = " (" + (file.size / (1024 * 1024)).toFixed(2) + " MB)";
                 const icon = document.createElement("i");
                 icon.className = "bi bi-check-circle-fill me-1";
-
                 selectedFile.appendChild(icon);
                 selectedFile.appendChild(name);
                 selectedFile.appendChild(size);
 
                 if (file.size > 5 * 1024 * 1024) {
-                    selectedFile.textContent =
-                        "Selected file exceeds the 5 MB limit.";
-
+                    selectedFile.textContent = "Selected file exceeds the 5 MB limit.";
                     selectedFile.style.color = "#dc3545";
                 } else {
                     selectedFile.style.color = "#16834b";
                 }
+            });
+
+            const modalElement = document.getElementById("verificationCameraModal");
+            const video = document.getElementById("verificationCameraVideo");
+            const canvas = document.getElementById("verificationCameraCanvas");
+            const errorElement = document.getElementById("verificationCameraError");
+            const cameraLabel = document.getElementById("verificationCameraLabel");
+            const openCamera = document.getElementById("openVerificationCamera");
+            const capture = document.getElementById("verificationCameraCapture");
+            let stream = null;
+
+            function stopCamera() {
+                if (stream) stream.getTracks().forEach(track => track.stop());
+                stream = null;
+                if (video) video.srcObject = null;
+            }
+
+            openCamera?.addEventListener("click", async function () {
+                if (!modalElement) return;
+                const selectedType = documentType ? documentType.value : "@Model.DocumentType";
+                cameraLabel.textContent = selectedType || "Identity document";
+                errorElement.classList.add("d-none");
+                bootstrap.Modal.getOrCreateInstance(modalElement).show();
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    errorElement.textContent = "Live camera is unavailable. Use Choose file instead.";
+                    errorElement.classList.remove("d-none");
+                    return;
+                }
+
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: "environment" } },
+                        audio: false
+                    });
+                    video.srcObject = stream;
+                    await video.play();
+                } catch (error) {
+                    errorElement.textContent = "Camera permission was not granted or no camera is available. Use Choose file instead.";
+                    errorElement.classList.remove("d-none");
+                }
+            });
+
+            modalElement?.addEventListener("hidden.bs.modal", stopCamera);
+
+            capture?.addEventListener("click", function () {
+                if (!stream || !video || video.readyState < 2) {
+                    errorElement.textContent = "The camera is not ready yet. Please wait a moment.";
+                    errorElement.classList.remove("d-none");
+                    return;
+                }
+
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+                canvas.getContext("2d").drawImage(video, 0, 0);
+                canvas.toBlob(function (blob) {
+                    if (!blob) return;
+                    const transfer = new DataTransfer();
+                    const selectedType = documentType ? documentType.value : "@Model.DocumentType";
+                    const side = selectedType.includes("Front") ? "front" : selectedType.includes("Back") ? "back" : "document";
+                    transfer.items.add(new File([blob], "identity-" + side + "-" + Date.now() + ".jpg", { type: "image/jpeg" }));
+                    fileInput.files = transfer.files;
+                    fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+                    bootstrap.Modal.getInstance(modalElement)?.hide();
+                }, "image/jpeg", 0.92);
             });
         });
     </script>

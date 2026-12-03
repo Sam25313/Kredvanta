@@ -108,70 +108,65 @@
                         <span>Applicant Credit Policy</span>
                     </a>
 
+                    <a asp-controller="CreditPolicyManagement"
+                       asp-action="Index"
+                       class="@(currentController == "CreditPolicyManagement" ? "sidebar-link active" : "sidebar-link")">
+                        <i class="bi bi-sliders"></i>
+                        <span>Credit Policy Management</span>
+                    </a>
+
                     <div class="sidebar-section-label mt-4">
                         LENDING OPERATIONS
                     </div>
 
-                    <a href="#"
-                       class="sidebar-link disabled"
-                       aria-disabled="true"
-                       title="Coming soon">
+                    <a asp-controller="StaffFinance"
+                       asp-action="Index"
+                       class="@(currentController == "StaffFinance" ? "sidebar-link active" : "sidebar-link")">
                         <i class="bi bi-bank"></i>
                         <span>Loans & Disbursements</span>
-                        <span class="coming-soon">Soon</span>
                     </a>
 
-                    <a href="#"
-                       class="sidebar-link disabled"
-                       aria-disabled="true"
-                       title="Coming soon">
+                    <a asp-controller="StaffRepayments"
+                       asp-action="Index"
+                       class="@(currentController == "StaffRepayments" ? "sidebar-link active" : "sidebar-link")">
                         <i class="bi bi-cash-stack"></i>
                         <span>Repayments</span>
-                        <span class="coming-soon">Soon</span>
                     </a>
 
                     <div class="sidebar-section-label mt-4">
                         MANAGEMENT
                     </div>
 
-                    <a href="#"
-                       class="sidebar-link disabled"
-                       aria-disabled="true"
-                       title="Coming soon">
+                    <a asp-controller="AdminStaff"
+                       asp-action="Index"
+                       class="@(currentController == "AdminStaff" ? "sidebar-link active" : "sidebar-link")">
                         <i class="bi bi-person-gear"></i>
                         <span>User Management</span>
-                        <span class="coming-soon">Soon</span>
                     </a>
 
-                    <a href="#"
-                       class="sidebar-link disabled"
-                       aria-disabled="true"
-                       title="Coming soon">
+                    <a asp-controller="AdminReports"
+                       asp-action="Index"
+                       class="@(currentController == "AdminReports" ? "sidebar-link active" : "sidebar-link")">
                         <i class="bi bi-bar-chart-line"></i>
                         <span>Reports & Analytics</span>
-                        <span class="coming-soon">Soon</span>
                     </a>
 
-                    <a href="#"
-                       class="sidebar-link disabled"
-                       aria-disabled="true"
-                       title="Coming soon">
+                    <a asp-controller="AuditLog"
+                       asp-action="Index"
+                       class="@(currentController == "AuditLog" ? "sidebar-link active" : "sidebar-link")">
                         <i class="bi bi-shield-check"></i>
                         <span>Audit Logs</span>
-                        <span class="coming-soon">Soon</span>
                     </a>
 
                     <div class="sidebar-section-label mt-4">
                         SYSTEM
                     </div>
 
-                    <a href="#"
-                       class="sidebar-link disabled"
-                       aria-disabled="true"
-                       title="Coming soon">
+                    <a asp-controller="AdminSettings"
+                       asp-action="Index"
+                       class="@(currentController == "AdminSettings" ? "sidebar-link active" : "sidebar-link")">
                         <i class="bi bi-gear"></i>
                         <span>Settings</span>
-                        <span class="coming-soon">Soon</span>
                     </a>
 
                 </nav>
@@ -324,13 +319,13 @@
                 if (!sidebar || !overlay) return;
 
                 function openSidebar() {
-                    sidebar.classList.add("sidebar-open");
-                    overlay.classList.add("overlay-visible");
+                    sidebar?.classList.add("sidebar-open");
+                    overlay?.classList.add("overlay-visible");
                 }
 
                 function closeSidebar() {
-                    sidebar.classList.remove("sidebar-open");
-                    overlay.classList.remove("overlay-visible");
+                    sidebar?.classList.remove("sidebar-open");
+                    overlay?.classList.remove("overlay-visible");
                 }
 
                 toggle?.addEventListener("click", openSidebar);

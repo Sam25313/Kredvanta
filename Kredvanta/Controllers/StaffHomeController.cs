@@ -103,11 +103,24 @@ public class StaffHomeController : Controller
                 Url.Action("Index", "StaffOffers")!));
         }
 
+        // Finance
+        if (Has(AppRoles.FinanceOfficer))
+        {
+            cards.Add(new WorkCard(9, "Ready for disbursement", "Signed agreements awaiting payout recording.",
+                await apps.CountAsync(a => a.Status == LoanApplicationStatus.ReadyForDisbursement &&
+                    _db.LoanOffers.Any(o => o.LoanApplicationId == a.Id && o.Status == OfferStatus.Accepted)),
+                Url.Action("Index", "StaffFinance")!));
+
+            cards.Add(new WorkCard(10, "Loans to service", "Active and overdue loans with repayment schedules to monitor.",
+                await _db.Loans.CountAsync(l => l.Status == LoanStatus.Active || l.Status == LoanStatus.Overdue),
+                Url.Action("Index", "StaffRepayments")!));
+        }
+
         // Auditor
         if (Has(AppRoles.Auditor))
         {
             var since = DateTime.UtcNow.AddHours(-24);
-            cards.Add(new WorkCard(9, "Audit events in the last 24 hours", "Open the audit log to filter and review them.",
+            cards.Add(new WorkCard(11, "Audit events in the last 24 hours", "Open the audit log to filter and review them.",
                 await _db.AuditLogs.CountAsync(a => a.ActionDate >= since),
                 Url.Action("Index", "AuditLog")!, ShowAllClear: false));
         }

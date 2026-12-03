@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kredvanta.Controllers;
 
-[Authorize(Roles = AppRoles.CreditManager)]
+[Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.CreditManager}")]
 [Route("staff/credit-policies")]
 public class CreditPolicyManagementController : Controller
 {

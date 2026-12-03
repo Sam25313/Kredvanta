@@ -1,7 +1,9 @@
 ﻿@using static Kredvanta.Models.Enums.LendingEnums
 @model Kredvanta.Controllers.StaffRepaymentsController.LoanPage
 @{
-    ViewData["Title"] = Model.Loan.LoanNumber; var l = Model.Loan;
+    ViewData["Title"] = Model.Loan.LoanNumber;
+    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
+    var l = Model.Loan;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">

@@ -2,6 +2,7 @@
 @model List<Kredvanta.Controllers.StaffRepaymentsController.LoanRow>
 @{
     ViewData["Title"] = "Repayments";
+    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
 }
 
 <h2 class="fw-bold mb-1">Repayments</h2>

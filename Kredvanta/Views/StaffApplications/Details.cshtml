@@ -5,11 +5,9 @@
 
 @{
     ViewData["Title"] = "Review " + Model.ApplicationNumber;
-    var canDecline = User.IsInRole(AppRoles.CreditManager) && Model.Status == LoanApplicationStatus.UnderReview;
-   // Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
-}
-@{
-    Layout = "_StaffLayout";
+    var canDecline = (User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.CreditManager))
+        && Model.Status == LoanApplicationStatus.UnderReview;
+    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
 }
 
 <div class="d-flex gap-2">

@@ -101,6 +101,8 @@ namespace Kredvanta.Data
                 entity.HasIndex(x => x.PhoneNumber);
                 entity.HasIndex(x => x.ApplicationUserId).IsUnique().HasFilter("[ApplicationUserId] IS NOT NULL");
 
+
+
                 entity.Property(x => x.BorrowerNumber).HasMaxLength(30).IsRequired();
                 entity.Property(x => x.FirstName).HasMaxLength(100).IsRequired();
                 entity.Property(x => x.MiddleName).HasMaxLength(100);
@@ -325,6 +327,7 @@ namespace Kredvanta.Data
             {
                 entity.HasIndex(x => new { x.LoanApplicationId, x.ApprovalLevel });
                 entity.Property(x => x.ReviewedByUserId).HasMaxLength(450).IsRequired();
+                entity.Property(x => x.ApprovedAmount).HasPrecision(18, 2);
 
                 entity.HasOne(x => x.LoanApplication)
                     .WithMany(x => x.Approvals)

@@ -1,0 +1,41 @@
+@model Kredvanta.Controllers.AdminSettingsController.SettingsViewModel
+@{
+	ViewData["Title"] = "System Settings";
+	Layout = "_AdminLayout";
+}
+
+<div class="container-fluid py-4">
+	<div class="mb-4">
+		<span class="text-primary fw-semibold small">SYSTEM</span>
+		<h2 class="fw-bold mb-1">System Settings</h2>
+		<p class="text-muted mb-0">Review the deployed configuration and manage governed areas.</p>
+	</div>
+
+	<div class="row g-3">
+		<div class="col-lg-6">
+			<div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+				<h5 class="fw-bold mb-3">Platform configuration</h5>
+				<dl class="row mb-0">
+					<dt class="col-sm-5 text-muted">Organisation</dt><dd class="col-sm-7">@Model.DisplayName</dd>
+					<dt class="col-sm-5 text-muted">Environment</dt><dd class="col-sm-7">@Model.EnvironmentName</dd>
+					<dt class="col-sm-5 text-muted">Offer validity</dt><dd class="col-sm-7">@Model.OfferValidityDays days</dd>
+					<dt class="col-sm-5 text-muted">Agreement template</dt>
+					<dd class="col-sm-7"><span class="badge @(Model.AgreementTemplateApproved ? "bg-success" : "bg-warning text-dark")">@(Model.AgreementTemplateApproved ? "Approved" : "Not approved")</span></dd>
+					<dt class="col-sm-5 text-muted">Self repayment reversal</dt>
+					<dd class="col-sm-7"><span class="badge @(Model.AllowSelfReversal ? "bg-success" : "bg-secondary")">@(Model.AllowSelfReversal ? "Allowed" : "Disabled")</span></dd>
+				</dl>
+			</div></div>
+		</div>
+		<div class="col-lg-6">
+			<div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
+				<h5 class="fw-bold mb-3">Governance</h5>
+				<p class="text-muted">Sensitive platform settings are controlled by deployment configuration and policy approval.</p>
+				<div class="d-grid gap-2">
+					<a asp-controller="CreditPolicyManagement" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-sliders me-2"></i>Manage credit policies</a>
+					<a asp-controller="AdminStaff" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-person-gear me-2"></i>Manage staff access</a>
+					<a asp-controller="AuditLog" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-journal-text me-2"></i>Review audit log</a>
+				</div>
+			</div></div>
+		</div>
+	</div>
+</div>

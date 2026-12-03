@@ -76,8 +76,8 @@ public class StaffApplicationsController : Controller
         var b = app.Borrower;
         var isAdministrator = User.IsInRole(AppRoles.Administrator);
         var isDocReviewer = isAdministrator || User.IsInRole(AppRoles.VerificationOfficer) || User.IsInRole(AppRoles.KycOfficer);
-        var isOperator = isAdministrator || isDocReviewer || User.IsInRole(AppRoles.LoanOfficer)
-                         || User.IsInRole(AppRoles.CreditAnalyst) || User.IsInRole(AppRoles.CreditManager);
+        var isIntakeOperator = isAdministrator || User.IsInRole(AppRoles.LoanOfficer)
+                               || User.IsInRole(AppRoles.KycOfficer) || User.IsInRole(AppRoles.VerificationOfficer);
 
         var model = new StaffApplicationDetails
         {
@@ -102,9 +102,9 @@ public class StaffApplicationsController : Controller
 
             CanReviewDocuments = isDocReviewer &&
                 app.Status is LoanApplicationStatus.UnderReview or LoanApplicationStatus.DocumentsRequired,
-            CanStartReview = isOperator && app.Status == LoanApplicationStatus.Submitted,
-            CanRequestDocuments = isOperator && app.Status == LoanApplicationStatus.UnderReview,
-            CanResumeReview = isOperator && app.Status == LoanApplicationStatus.DocumentsRequired,
+            CanStartReview = isIntakeOperator && app.Status == LoanApplicationStatus.Submitted,
+            CanRequestDocuments = isIntakeOperator && app.Status == LoanApplicationStatus.UnderReview,
+            CanResumeReview = isIntakeOperator && app.Status == LoanApplicationStatus.DocumentsRequired,
 
             Documents = app.Documents
                 .OrderByDescending(d => d.CreatedAt)
@@ -146,14 +146,8 @@ public class StaffApplicationsController : Controller
         var result = await _workflow.TransitionAsync(id, LoanApplicationStatus.UnderReview, UserId,
             "Review started.");
 
-        if (result.Succeeded)
-        {
-            var app = await _db.LoanApplications.FirstAsync(a => a.Id == id);
-            app.AssignedOfficerId ??= UserId;
-            await _db.SaveChangesAsync();
-            TempData["Success"] = "Review started.";
-        }
-        else TempData["Error"] = result.Error;
+        TempData[result.Succeeded ? "Success" : "Error"] =
+            result.Succeeded ? "Review started." : result.Error;
 
         return RedirectToAction(nameof(Details), new { id });
     }

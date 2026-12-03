@@ -2,7 +2,7 @@
 @model Kredvanta.Controllers.StaffFinanceController.FinanceHome
 @{
     ViewData["Title"] = "Disbursements";
-    Layout = "_StaffLayout";
+    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
 }
 
 <h2 class="fw-bold mb-1">Disbursements</h2>

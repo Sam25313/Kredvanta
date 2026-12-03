@@ -2,7 +2,7 @@
 @model Kredvanta.Controllers.StaffFinanceController.DisbursePage
 @{
 	ViewData["Title"] = "Record disbursement";
-	Layout = "_StaffLayout";
+	Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
 	var offer = Model.Offer!;
 	var netProceeds = offer.Principal - offer.ProcessingFee;
 }

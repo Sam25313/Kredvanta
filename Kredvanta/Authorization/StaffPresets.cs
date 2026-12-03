@@ -6,20 +6,28 @@ public static class StaffPresets
 {
     public static readonly StaffPreset[] All =
     {
-        new("operations", "Operations officer",
-            "Receives applications, checks identity and documents, and verifies employers.",
-            new[] { AppRoles.LoanOfficer, AppRoles.KycOfficer, AppRoles.VerificationOfficer }),
+        new("loan-officer", "Loan officer",
+            "Receives applications, starts and resumes intake review, requests documents, and prepares approved offers.",
+            new[] { AppRoles.LoanOfficer }),
+
+        new("kyc-officer", "KYC officer",
+            "Reviews identity documents and records identity verification outcomes.",
+            new[] { AppRoles.KycOfficer }),
+
+        new("verification-officer", "Verification officer",
+            "Reviews supporting documents and independently verifies employment details.",
+            new[] { AppRoles.VerificationOfficer }),
 
         new("analyst", "Credit analyst",
-            "Assesses affordability and recommends applications.",
+            "Assesses affordability and recommends applications. Cannot make the final credit decision.",
             new[] { AppRoles.CreditAnalyst }),
 
         new("manager", "Credit manager",
             "Makes the final decision on recommended applications.",
             new[] { AppRoles.CreditManager }),
 
-        new("finance", "Finance",
-            "Handles disbursement and repayments.",
+        new("finance", "Finance officer",
+            "Records signed loan disbursements, records repayments, and handles payment reversals.",
             new[] { AppRoles.FinanceOfficer }),
 
         new("auditor", "Auditor",

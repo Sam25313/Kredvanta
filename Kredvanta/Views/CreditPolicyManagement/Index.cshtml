@@ -3,7 +3,7 @@
 
 @{
 	ViewData["Title"] = "Manage credit policies";
-	Layout = "_StaffLayout";
+	Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
 }
 
 <div class="container-fluid py-4">
