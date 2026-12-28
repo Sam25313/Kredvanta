@@ -36,6 +36,8 @@ public class StaffAppraisalController : Controller
             .Include(a => a.Borrower).Include(a => a.LoanProduct)
             .FirstOrDefaultAsync(a => a.Id == applicationId);
         if (app is null) return NotFound();
+        if (User.IsInRole(AppRoles.CreditManager) && app.Status != LoanApplicationStatus.Recommended)
+            return NotFound();
 
         await _audit.LogAsync("AppraisalViewed", "LoanApplication", applicationId.ToString());
 
@@ -55,6 +57,7 @@ public class StaffAppraisalController : Controller
                 Income = a.MonthlyIncome,
                 Instalment = a.ProposedMonthlyInstallment,
                 DisposableBefore = a.DisposableIncome,
+                CreditPolicyVersionId = a.CreditPolicyVersionId,
                 Flags = a.RiskFlags,
                 Notes = a.Notes,
                 AssessedAt = a.AssessedAt,
@@ -62,7 +65,31 @@ public class StaffAppraisalController : Controller
             })
             .FirstOrDefaultAsync();
 
-        var isAnalyst = User.IsInRole(AppRoles.CreditAnalyst);
+        if (current is not null)
+        {
+            var activePolicyId = await _db.CreditPolicyVersions.AsNoTracking()
+                .Where(policy => policy.IsActive)
+                .Select(policy => (Guid?)policy.Id)
+                .FirstOrDefaultAsync();
+            var latestEmployment = await _db.EmploymentVerifications.AsNoTracking()
+                .Where(verification => verification.LoanApplicationId == applicationId)
+                .OrderByDescending(verification => verification.AttemptedAt)
+                .Select(verification => new
+                {
+                    verification.Outcome,
+                    verification.ContactIndependentlySourced,
+                    verification.ConfirmedNetSalary
+                })
+                .FirstOrDefaultAsync();
+
+            current.Stale |= activePolicyId is null || current.CreditPolicyVersionId != activePolicyId ||
+                             latestEmployment is null ||
+                             latestEmployment.Outcome != EmploymentVerificationOutcome.Verified ||
+                             !latestEmployment.ContactIndependentlySourced ||
+                             latestEmployment.ConfirmedNetSalary != current.Income;
+        }
+
+        var canAssess = User.IsInRole(AppRoles.LoanOfficer);
 
         return View(new AppraisalPage
         {
@@ -76,9 +103,9 @@ public class StaffAppraisalController : Controller
             Preview = await _appraisal.PreviewAsync(applicationId, input),
             Input = input,
             Current = current,
-            CanAssess = isAnalyst && app.Status == LoanApplicationStatus.UnderReview
+            CanAssess = canAssess && app.Status == LoanApplicationStatus.UnderReview
                         && app.Borrower.ApplicationUserId != UserId,
-            CanRecommend = isAnalyst && app.Status == LoanApplicationStatus.UnderReview
+            CanRecommend = canAssess && app.Status == LoanApplicationStatus.UnderReview
                            && current is { Stale: false }
                            && current.Recommendation is CreditRecommendation.Recommend
                                or CreditRecommendation.RecommendWithConditions
@@ -86,7 +113,7 @@ public class StaffAppraisalController : Controller
     }
 
     [HttpPost("{applicationId:guid}/assess")]
-    [Authorize(Roles = AppRoles.CreditAnalyst)]
+    [Authorize(Roles = AppRoles.LoanOfficer)]
     public async Task<IActionResult> Assess(Guid applicationId, AppraisalInput input)
     {
         var r = await _appraisal.AssessAsync(applicationId, input, UserId);
@@ -96,7 +123,7 @@ public class StaffAppraisalController : Controller
     }
 
     [HttpPost("{applicationId:guid}/recommend")]
-    [Authorize(Roles = AppRoles.CreditAnalyst)]
+    [Authorize(Roles = AppRoles.LoanOfficer)]
     public async Task<IActionResult> Recommend(Guid applicationId, string? notes)
     {
         var r = await _workflow.TransitionAsync(applicationId, LoanApplicationStatus.Recommended, UserId,

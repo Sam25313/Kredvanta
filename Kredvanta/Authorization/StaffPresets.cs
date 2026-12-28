@@ -7,28 +7,24 @@ public static class StaffPresets
     public static readonly StaffPreset[] All =
     {
         new("loan-officer", "Loan officer",
-            "Receives applications, starts and resumes intake review, requests documents, and prepares approved offers.",
+            "Receives applications, handles intake review, assesses affordability, recommends applications, and prepares approved offers.",
             new[] { AppRoles.LoanOfficer }),
 
         new("kyc-officer", "KYC officer",
-            "Reviews identity documents and records identity verification outcomes.",
+            "Reviews identity and supporting documents, records identity outcomes, and independently verifies employment details.",
             new[] { AppRoles.KycOfficer }),
-
-        new("verification-officer", "Verification officer",
-            "Reviews supporting documents and independently verifies employment details.",
-            new[] { AppRoles.VerificationOfficer }),
-
-        new("analyst", "Credit analyst",
-            "Assesses affordability and recommends applications. Cannot make the final credit decision.",
-            new[] { AppRoles.CreditAnalyst }),
 
         new("manager", "Credit manager",
             "Makes the final decision on recommended applications.",
             new[] { AppRoles.CreditManager }),
 
         new("finance", "Finance officer",
-            "Records signed loan disbursements, records repayments, and handles payment reversals.",
+            "Records repayments and handles payment reversals.",
             new[] { AppRoles.FinanceOfficer }),
+
+        new("disbursement", "Disbursement officer",
+            "Reviews signed loan agreements and initiates and monitors loan payouts.",
+            new[] { AppRoles.DisbursementOfficer }),
 
         new("auditor", "Auditor",
             "Read-only access to records and the audit log. Cannot be combined with other roles.",

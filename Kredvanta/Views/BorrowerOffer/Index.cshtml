@@ -1,6 +1,7 @@
 ﻿@using static Kredvanta.Models.Enums.LendingEnums
 @model Kredvanta.Controllers.BorrowerOfferController.OfferPage
 @{
+    Layout = "_BorrowerLayout";
     ViewData["Title"] = "Your loan offer"; var o = Model.Offer;
 }
 
@@ -15,6 +16,36 @@
     }
     else
     {
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <section class="card border shadow-sm h-100" aria-labelledby="interest-summary">
+                    <div class="card-body">
+                        <h3 id="interest-summary" class="h6 text-muted">Interest alone</h3>
+                        <p class="h4 fw-bold mb-1">KES @o.TotalInterest.ToString("N2")</p>
+                        <p class="small text-muted mb-0">@o.InterestRate.ToString("0.####")% @o.InterestRateBasis.ToString().Replace("Per", "per ").ToLowerInvariant() · @o.InterestMethod</p>
+                    </div>
+                </section>
+            </div>
+            <div class="col-md-4">
+                <section class="card border shadow-sm h-100" aria-labelledby="repayable-summary">
+                    <div class="card-body">
+                        <h3 id="repayable-summary" class="h6 text-muted">Principal + interest</h3>
+                        <p class="h4 fw-bold mb-1">KES @o.TotalRepayable.ToString("N2")</p>
+                        <p class="small text-muted mb-0">KES @o.Principal.ToString("N2") principal + KES @o.TotalInterest.ToString("N2") interest</p>
+                    </div>
+                </section>
+            </div>
+            <div class="col-md-4">
+                <section class="card border shadow-sm h-100" aria-labelledby="instalment-summary">
+                    <div class="card-body">
+                        <h3 id="instalment-summary" class="h6 text-muted">@(o.RepaymentFrequency == RepaymentFrequency.Monthly ? "Monthly amount payable" : $"Amount per {o.RepaymentFrequency} instalment")</h3>
+                        <p class="h4 fw-bold mb-1">KES @o.InstalmentAmount.ToString("N2")</p>
+                        <p class="small text-muted mb-0">@o.TermPeriods @o.RepaymentFrequency instalments</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+
         <div class="card border-0 shadow-sm mb-4">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
@@ -28,13 +59,13 @@
                     <dd class="col-6 col-md-8">KES @o.ProcessingFee.ToString("N2"), deducted from what you receive</dd>
                     <dt class="col-6 col-md-4 text-muted">You receive</dt>
                     <dd class="col-6 col-md-8">KES @((o.Principal - o.ProcessingFee).ToString("N2"))</dd>
-                    <dt class="col-6 col-md-4 text-muted">Interest</dt>
-                    <dd class="col-6 col-md-8">@o.AnnualInterestRate.ToString("N2")% a year (@o.InterestMethod), KES @o.TotalInterest.ToString("N2") in total</dd>
+                    <dt class="col-6 col-md-4 text-muted">Interest rate</dt>
+                    <dd class="col-6 col-md-8">@o.InterestRate.ToString("0.####")% @o.InterestRateBasis.ToString().Replace("Per", "per ").ToLowerInvariant() (@o.InterestMethod)</dd>
                     <dt class="col-6 col-md-4 text-muted">Total cost of credit</dt>
                     <dd class="col-6 col-md-8">KES @((o.TotalInterest + o.ProcessingFee).ToString("N2")) (interest plus fees)</dd>
                     <dt class="col-6 col-md-4 text-muted">Total you repay</dt>
                     <dd class="col-6 col-md-8">KES @o.TotalRepayable.ToString("N2")</dd>
-                    <dt class="col-6 col-md-4 text-muted">Repayments</dt>
+                    <dt class="col-6 col-md-4 text-muted">@(o.RepaymentFrequency == RepaymentFrequency.Monthly ? "Monthly amount payable" : $"Amount per {o.RepaymentFrequency} instalment")</dt>
                     <dd class="col-6 col-md-8">@o.TermPeriods @o.RepaymentFrequency instalments of about KES @o.InstalmentAmount.ToString("N2")</dd>
                     <dt class="col-6 col-md-4 text-muted">First and last due</dt>
                     <dd class="col-6 col-md-8">@o.FirstDueDate.ToString("dd MMM yyyy") to @o.MaturityDate.ToString("dd MMM yyyy")</dd>

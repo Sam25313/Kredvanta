@@ -10,8 +10,7 @@ public class VerificationService : IVerificationService
 {
     private static readonly LoanApplicationStatus[] OpenStatuses =
     {
-        LoanApplicationStatus.Submitted, LoanApplicationStatus.UnderReview,
-        LoanApplicationStatus.DocumentsRequired
+        LoanApplicationStatus.UnderReview, LoanApplicationStatus.DocumentsRequired
     };
 
     private readonly ApplicationDbContext _db;

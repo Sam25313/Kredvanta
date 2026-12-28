@@ -1,8 +1,11 @@
-﻿using Kredvanta.Data;
+﻿using Kredvanta.Authorization;
+using Kredvanta.Data;
 using Kredvanta.Models.Applications;
 using Kredvanta.Models.Enums;
 using Kredvanta.Models.Verification;
 using Kredvanta.Services.Audit;
+using Kredvanta.Services.Calculator;
+using Kredvanta.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
 using static Kredvanta.Models.Enums.LendingEnums;
 
@@ -13,10 +16,13 @@ public class AppraisalService : IAppraisalService
 {
     private readonly ApplicationDbContext _db;
     private readonly IAuditService _audit;
+    private readonly IUserRoleReader _roles;
+    private readonly ILoanCalculatorService _calculator;
 
-    public AppraisalService(ApplicationDbContext db, IAuditService audit)
+    public AppraisalService(ApplicationDbContext db, IAuditService audit, IUserRoleReader roles,
+        ILoanCalculatorService calculator)
     {
-        _db = db; _audit = audit;
+        _db = db; _audit = audit; _roles = roles; _calculator = calculator;
     }
 
     public async Task<AppraisalPreview> PreviewAsync(Guid applicationId, AppraisalInput input,
@@ -26,6 +32,10 @@ public class AppraisalService : IAppraisalService
     public async Task<AppraisalOutcome> AssessAsync(Guid applicationId, AppraisalInput input,
         string analystId, CancellationToken ct = default)
     {
+        var roles = await _roles.GetRolesAsync(analystId, ct);
+        if (roles is null || !roles.Contains(AppRoles.LoanOfficer))
+            return AppraisalOutcome.Fail("Only a Loan Officer can assess an application.");
+
         var c = await ComputeAsync(applicationId, input, ct);
         var p = c.Preview;
 
@@ -142,8 +152,9 @@ public class AppraisalService : IAppraisalService
         var product = app.LoanProduct;
         var firstDue = ScheduleCalculator.DueDate(DateOnly.FromDateTime(DateTime.UtcNow),
             product.RepaymentFrequency, 1);
-        var schedule = ScheduleCalculator.Calculate(app.RequestedAmount, product.AnnualInterestRate,
-            app.RequestedTermPeriods, product.RepaymentFrequency, product.InterestMethod, firstDue);
+        var schedule = _calculator.CalculateSchedule(app.RequestedAmount, app.InterestRateSnapshot,
+            app.InterestRateBasisSnapshot, app.RequestedTermPeriods, product.RepaymentFrequency,
+            app.InterestMethodSnapshot, firstDue);
 
         preview.Schedule = schedule.Lines.ToList();
         preview.RegularInstalment = schedule.RegularInstalment;

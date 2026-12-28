@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Document Requirements";
-    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_Layout";
 
     var loanProductId = (Guid)ViewBag.LoanProductId;
     var loanProductName = (string)ViewBag.LoanProductName;

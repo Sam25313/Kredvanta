@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kredvanta.Controllers
 {
-    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.CreditManager}")]
+    [Authorize(Roles = AppRoles.Administrator)]
     public class LoanProductRequirementsController : Controller
     {
         private readonly ApplicationDbContext _context;

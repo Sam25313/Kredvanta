@@ -35,7 +35,9 @@ namespace Kredvanta.Models.Loans
         // Approved financial terms
         public decimal PrincipalAmount { get; set; }
 
-        public decimal AnnualInterestRate { get; set; }
+        public decimal InterestRate { get; set; }
+
+        public InterestRateBasis InterestRateBasis { get; set; }
 
         public InterestMethod InterestMethod { get; set; }
 

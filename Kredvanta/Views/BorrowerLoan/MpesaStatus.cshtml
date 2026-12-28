@@ -1,0 +1,70 @@
+@using Kredvanta.Models.Repayments
+@model Kredvanta.ViewModels.Borrower.MpesaRepaymentStatusViewModel
+@{
+	Layout = "_BorrowerLayout";
+	ViewData["Title"] = "M-Pesa repayment status";
+	var loanId = (Guid)ViewBag.LoanId;
+	var statusClass = Model.Status switch
+	{
+		MpesaRepaymentAttemptStatus.Paid => "alert-success",
+		MpesaRepaymentAttemptStatus.Failed => "alert-danger",
+		MpesaRepaymentAttemptStatus.TimedOut => "alert-warning",
+		_ => "alert-info"
+	};
+}
+
+<div class="container py-4" style="max-width: 700px;">
+	<a asp-action="Statement" asp-route-id="@loanId" class="text-decoration-none text-muted">&larr; Back to loan statement</a>
+	<div class="card border-0 shadow-sm mt-3" data-status-url="@Url.Action("CheckMpesaStatus", new { id = loanId, attemptId = Model.AttemptId })">
+		<div class="card-body p-4">
+			<h1 class="h3 fw-bold">M-Pesa repayment</h1>
+			<div id="paymentStatus" class="alert @statusClass" role="status">@Model.Message</div>
+			<div id="paymentReceipt" class="mb-3">@(Model.ReceiptNumber is null ? "" : $"M-Pesa receipt: {Model.ReceiptNumber}")</div>
+			<p id="pendingHelp" class="small text-muted">Approve the payment prompt on your phone. Your loan balance changes only after payment confirmation.</p>
+			<button id="refreshStatus" type="button" class="btn btn-outline-secondary">Check payment status</button>
+			<a id="backToLoan" asp-action="Statement" asp-route-id="@loanId" class="btn btn-success ms-2">Return to loan statement</a>
+		</div>
+	</div>
+</div>
+
+@section Scripts {
+	<script>
+		(() => {
+			const card = document.querySelector('[data-status-url]');
+			const statusElement = document.getElementById('paymentStatus');
+			const refreshButton = document.getElementById('refreshStatus');
+			if (!card || !statusElement || !refreshButton) return;
+
+			const refresh = async () => {
+				try {
+					const response = await fetch(card.dataset.statusUrl, { credentials: 'same-origin' });
+					if (!response.ok) {
+						statusElement.textContent = 'Unable to retrieve payment status. Please retry shortly.';
+						return;
+					}
+					const payment = await response.json();
+					statusElement.textContent = payment.message || `Payment status: ${payment.status}`;
+					statusElement.className = `alert ${payment.status === 'Paid' ? 'alert-success' : payment.status === 'Failed' ? 'alert-danger' : payment.status === 'TimedOut' ? 'alert-warning' : 'alert-info'}`;
+					document.getElementById('paymentReceipt').textContent = payment.receipt ? `M-Pesa receipt: ${payment.receipt}` : '';
+					if (payment.isComplete) {
+						window.clearInterval(polling);
+						document.getElementById('pendingHelp').remove();
+					}
+				} catch {
+					statusElement.textContent = 'The status check failed. Try again shortly; your payment request is still being tracked.';
+				}
+			};
+
+			refreshButton.addEventListener('click', refresh);
+			const polling = window.setInterval(refresh, 5000);
+			window.setTimeout(() => {
+				window.clearInterval(polling);
+				refresh();
+			}, 90000);
+			if ('@Model.IsComplete.ToString().ToLowerInvariant()' === 'true') {
+				window.clearInterval(polling);
+				document.getElementById('pendingHelp').remove();
+			}
+		})();
+	</script>
+}

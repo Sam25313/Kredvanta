@@ -23,7 +23,8 @@ public static class AgreementTemplate
         sb.AppendLine();
         sb.AppendLine("1. LOAN TERMS");
         sb.AppendLine($"   Principal amount: {o.CurrencyCode} {o.Principal:N2}");
-        sb.AppendLine($"   Interest rate: {o.AnnualInterestRate:N2}% per year, {o.InterestMethod}");
+        var rateBasis = o.InterestRateBasis == InterestRateBasis.PerMonth ? "per month" : "per annum";
+        sb.AppendLine($"   Interest rate: {o.InterestRate:0.####}% {rateBasis}, {o.InterestMethod}");
         sb.AppendLine($"   Processing fee: {o.CurrencyCode} {o.ProcessingFee:N2} (deducted from the amount paid out)");
         sb.AppendLine($"   Amount paid to the borrower: {o.CurrencyCode} {(o.Principal - o.ProcessingFee):N2}");
         sb.AppendLine($"   Total interest: {o.CurrencyCode} {o.TotalInterest:N2}");

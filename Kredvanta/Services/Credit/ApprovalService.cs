@@ -1,4 +1,5 @@
-﻿using Kredvanta.Data;
+﻿using Kredvanta.Authorization;
+using Kredvanta.Data;
 using Kredvanta.Models.Applications;
 using Kredvanta.Models.Loans;
 using Kredvanta.Services.Audit;
@@ -27,14 +28,23 @@ public class ApprovalService : IApprovalService
     private readonly ApplicationDbContext _db;
     private readonly IApplicationWorkflowService _workflow;
     private readonly IAuditService _audit;
+    private readonly IUserRoleReader _roles;
 
-    public ApprovalService(ApplicationDbContext db, IApplicationWorkflowService workflow, IAuditService audit)
-    { _db = db; _workflow = workflow; _audit = audit; }
+    public ApprovalService(ApplicationDbContext db, IApplicationWorkflowService workflow,
+        IAuditService audit, IUserRoleReader roles)
+    { _db = db; _workflow = workflow; _audit = audit; _roles = roles; }
 
     public async Task<ApprovalResult> DecideAsync(Guid applicationId, ApprovalAction action,
         decimal? approvedAmount, string? conditions, string? reason, string managerId,
         CancellationToken ct = default)
     {
+        if (!Enum.IsDefined(action))
+            return ApprovalResult.Fail("Select a valid decision.");
+
+        var roles = await _roles.GetRolesAsync(managerId, ct);
+        if (roles is null || !roles.Contains(AppRoles.CreditManager))
+            return ApprovalResult.Fail("Only a Credit Manager can decide an application.");
+
         var app = await _db.LoanApplications.Include(a => a.Borrower).Include(a => a.LoanProduct)
             .FirstOrDefaultAsync(a => a.Id == applicationId, ct);
         if (app is null) return ApprovalResult.Fail("Application not found.");
@@ -45,7 +55,7 @@ public class ApprovalService : IApprovalService
         if (app.Borrower.ApplicationUserId == managerId)
             return ApprovalResult.Fail("You cannot decide your own application.");
 
-        var recommender = await _db.LoanApplicationStatusHistories
+        var recommender = app.RecommendedByUserId ?? await _db.LoanApplicationStatusHistories
             .Where(h => h.LoanApplicationId == applicationId && h.NewStatus == LoanApplicationStatus.Recommended)
             .OrderByDescending(h => h.ChangedAt).Select(h => h.ChangedByUserId).FirstOrDefaultAsync(ct);
         if (recommender == managerId)
@@ -116,6 +126,14 @@ public class ApprovalService : IApprovalService
             var first = priorApprovals.OrderBy(a => a.ApprovalLevel).First();
             if (first.ApprovedAmount != amount)
                 return ApprovalResult.Fail($"The first approver approved KES {first.ApprovedAmount:N2}. Match it, or decline.");
+
+            var firstConditions = string.IsNullOrWhiteSpace(first.Conditions) ? null : first.Conditions.Trim();
+            var secondConditions = action == ApprovalAction.ApproveWithConditions &&
+                                   !string.IsNullOrWhiteSpace(conditions)
+                ? conditions.Trim()
+                : null;
+            if (!string.Equals(firstConditions, secondConditions, StringComparison.Ordinal))
+                return ApprovalResult.Fail("The second approval must match the first approver's conditions exactly, or decline.");
         }
 
         AddRow(applicationId, managerId, priorApprovals.Count + 1, ApprovalDecision.Approved, amount, cond, reason);

@@ -13,6 +13,8 @@ namespace Kredvanta.Models.Identity
 
         public bool IsActive { get; set; } = true;
 
+        public bool MustChangePassword { get; set; }
+
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public DateTime? LastLoginAt { get; set; }

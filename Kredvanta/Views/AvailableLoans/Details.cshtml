@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = Model.ProductName;
-    Layout = "_Layout";
+    Layout = "_BorrowerLayout";
 }
 
 <style>
@@ -172,9 +172,9 @@
                         </div>
 
                         <div class="col-md-6 detail-item">
-                            <div class="detail-label">Annual Interest Rate</div>
+                            <div class="detail-label">Interest Rate</div>
                             <div class="detail-value">
-                                @Model.AnnualInterestRate%
+                                @Model.InterestRate.ToString("0.####")% @Model.InterestRateBasis.ToString().Replace("Per", "per ").ToLowerInvariant()
                             </div>
                         </div>
 

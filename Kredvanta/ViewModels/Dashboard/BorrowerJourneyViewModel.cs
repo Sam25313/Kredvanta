@@ -30,7 +30,8 @@ public class JourneyProduct
     public string? Description { get; set; }
     public decimal MinimumAmount { get; set; }
     public decimal MaximumAmount { get; set; }
-    public decimal AnnualInterestRate { get; set; }
+    public decimal InterestRate { get; set; }
+    public string InterestRateBasis { get; set; } = "";
     public int MinimumTerm { get; set; }
     public int MaximumTerm { get; set; }
     public string Frequency { get; set; } = "";

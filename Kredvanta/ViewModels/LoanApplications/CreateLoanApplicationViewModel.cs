@@ -38,7 +38,9 @@ namespace Kredvanta.ViewModels.LoanApplications
 
         public decimal MaximumAmount { get; set; }
 
-        public decimal AnnualInterestRate { get; set; }
+        public decimal InterestRate { get; set; }
+
+        public string InterestRateBasis { get; set; } = string.Empty;
 
         public int MinimumTermPeriods { get; set; }
 

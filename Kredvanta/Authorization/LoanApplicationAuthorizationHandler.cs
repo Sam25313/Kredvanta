@@ -4,6 +4,7 @@ using Kredvanta.Models.Applications;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using static Kredvanta.Models.Enums.LendingEnums;
 
 
 namespace Kredvanta.Authorization;
@@ -36,7 +37,13 @@ public class LoanApplicationAuthorizationHandler
 
         if (userId is null) return;
 
-        // Staff who may read a case
+        if (requirement == Operations.Read && context.User.IsInRole(AppRoles.CreditManager) &&
+            application.Status != LoanApplicationStatus.Recommended)
+        {
+            return;
+        }
+
+        // Only case-work roles may read full application records.
         if (requirement == Operations.Read && AppRoles.CaseReaders.Any(r => context.User.IsInRole(r)))
         {
             context.Succeed(requirement);

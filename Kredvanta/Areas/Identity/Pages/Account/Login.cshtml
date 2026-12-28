@@ -527,8 +527,14 @@
 
                 </div>
 
+                @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+                {
+                    <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+                }
 
                 <form id="account" method="post" asp-page="./Login">
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
                     <input type="hidden"
                            name="returnUrl"

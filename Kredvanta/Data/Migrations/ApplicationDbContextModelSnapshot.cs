@@ -22,6 +22,126 @@ namespace Kredvanta.Data.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Kredvanta.Models.Applications.BusinessFundingReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BusinessName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("CashAvailable")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CheckoutRequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("CurrentPayables")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("EquipmentValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ExistingLoans")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FeeAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("InventoryValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MerchantRequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("MonthlyOperatingCosts")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MpesaPhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<string>("MpesaReceiptNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("OperatingReserveMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("OwnerContribution")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("OwnerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentResult")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("PaymentStartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal>("ReceivablesValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("StartupCosts")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("StatementAssetsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StatementExpensesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StatementIncomeJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StatementLiabilitiesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CheckoutRequestId")
+                        .IsUnique()
+                        .HasFilter("[CheckoutRequestId] IS NOT NULL");
+
+                    b.HasIndex("OwnerUserId", "CreatedAt");
+
+                    b.ToTable("BusinessFundingReports");
+                });
+
             modelBuilder.Entity("Kredvanta.Models.Applications.CreditAssessment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -146,6 +266,16 @@ namespace Kredvanta.Data.Migrations
                     b.Property<DateTime?>("DecisionAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("InterestMethodSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InterestRateBasisSnapshot")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("InterestRateSnapshot")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<Guid>("LoanProductId")
                         .HasColumnType("uniqueidentifier");
 
@@ -153,6 +283,10 @@ namespace Kredvanta.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("RecommendedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<decimal>("RequestedAmount")
                         .HasPrecision(18, 2)
@@ -821,10 +955,6 @@ namespace Kredvanta.Data.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<decimal>("AnnualInterestRate")
-                        .HasPrecision(9, 4)
-                        .HasColumnType("decimal(9,4)");
-
                     b.Property<string>("Conditions")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -852,6 +982,14 @@ namespace Kredvanta.Data.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("InterestMethod")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("InterestRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("AnnualInterestRate");
+
+                    b.Property<int>("InterestRateBasis")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("IssuedAt")
@@ -1157,6 +1295,9 @@ namespace Kredvanta.Data.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("MustChangePassword")
+                        .HasColumnType("bit");
+
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
@@ -1203,10 +1344,6 @@ namespace Kredvanta.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<decimal>("AnnualInterestRate")
-                        .HasPrecision(9, 4)
-                        .HasColumnType("decimal(9,4)");
-
                     b.Property<Guid>("BorrowerId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1222,6 +1359,14 @@ namespace Kredvanta.Data.Migrations
                         .HasColumnType("date");
 
                     b.Property<int>("InterestMethod")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("InterestRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("AnnualInterestRate");
+
+                    b.Property<int>("InterestRateBasis")
                         .HasColumnType("int");
 
                     b.Property<Guid>("LoanApplicationId")
@@ -1319,6 +1464,7 @@ namespace Kredvanta.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal?>("ApprovedAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Comments")
@@ -1382,6 +1528,17 @@ namespace Kredvanta.Data.Migrations
                     b.Property<int>("Method")
                         .HasColumnType("int");
 
+                    b.Property<string>("MpesaConversationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MpesaOriginatorConversationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int?>("MpesaResultCode")
+                        .HasColumnType("int");
+
                     b.Property<string>("Notes")
                         .HasColumnType("nvarchar(max)");
 
@@ -1418,6 +1575,10 @@ namespace Kredvanta.Data.Migrations
 
                     b.HasIndex("LoanId");
 
+                    b.HasIndex("MpesaOriginatorConversationId")
+                        .IsUnique()
+                        .HasFilter("[MpesaOriginatorConversationId] IS NOT NULL");
+
                     b.HasIndex("ProcessedByUserId");
 
                     b.HasIndex("TransactionReference")
@@ -1435,10 +1596,6 @@ namespace Kredvanta.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("AnnualInterestRate")
-                        .HasPrecision(9, 4)
-                        .HasColumnType("decimal(9,4)");
 
                     b.Property<string>("Category")
                         .IsRequired()
@@ -1459,6 +1616,14 @@ namespace Kredvanta.Data.Migrations
                         .HasColumnType("nvarchar(500)");
 
                     b.Property<int>("InterestMethod")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("InterestRate")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasColumnName("AnnualInterestRate");
+
+                    b.Property<int>("InterestRateBasis")
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
@@ -1561,6 +1726,78 @@ namespace Kredvanta.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_LoanProductRequiredDocument_Period", "[RequiredPeriodMonths] IS NULL OR [RequiredPeriodMonths] > 0");
                         });
+                });
+
+            modelBuilder.Entity("Kredvanta.Models.Repayments.MpesaRepaymentAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BorrowerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CheckoutRequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("LoanId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MerchantRequestId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MpesaReceiptNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<int?>("ResultCode")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResultDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BorrowerUserId");
+
+                    b.HasIndex("CheckoutRequestId")
+                        .IsUnique()
+                        .HasFilter("[CheckoutRequestId] IS NOT NULL");
+
+                    b.HasIndex("LoanId", "StartedAt");
+
+                    b.ToTable("MpesaRepaymentAttempts");
                 });
 
             modelBuilder.Entity("Kredvanta.Models.Repayments.Repayment", b =>
@@ -1699,6 +1936,51 @@ namespace Kredvanta.Data.Migrations
                     b.ToTable("RepaymentAllocations");
                 });
 
+            modelBuilder.Entity("Kredvanta.Models.Repayments.RepaymentReversal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid>("RepaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ReversedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReversedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RepaymentId")
+                        .IsUnique();
+
+                    b.HasIndex("ReversedByUserId");
+
+                    b.ToTable("RepaymentReversals", t =>
+                        {
+                            t.HasCheckConstraint("CK_RepaymentReversal_Amount", "[Amount] > 0");
+                        });
+                });
+
             modelBuilder.Entity("Kredvanta.Models.Repayments.RepaymentSchedule", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1752,6 +2034,36 @@ namespace Kredvanta.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_RepaymentSchedule_Amounts", "[PrincipalDue] >= 0 AND [InterestDue] >= 0 AND [FeesDue] >= 0 AND [TotalDue] >= 0 AND [AmountPaid] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Kredvanta.Models.System.ApplicationSetting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("ApplicationSettings");
                 });
 
             modelBuilder.Entity("Kredvanta.Models.System.AuditLog", b =>
@@ -2115,6 +2427,15 @@ namespace Kredvanta.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Kredvanta.Models.Applications.BusinessFundingReport", b =>
+                {
+                    b.HasOne("Kredvanta.Models.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Kredvanta.Models.Applications.CreditAssessment", b =>
                 {
                     b.HasOne("Kredvanta.Models.Identity.ApplicationUser", "AssessedByUser")
@@ -2415,6 +2736,23 @@ namespace Kredvanta.Data.Migrations
                     b.Navigation("LoanProduct");
                 });
 
+            modelBuilder.Entity("Kredvanta.Models.Repayments.MpesaRepaymentAttempt", b =>
+                {
+                    b.HasOne("Kredvanta.Models.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("BorrowerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kredvanta.Models.Loans.Loan", "Loan")
+                        .WithMany()
+                        .HasForeignKey("LoanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Loan");
+                });
+
             modelBuilder.Entity("Kredvanta.Models.Repayments.Repayment", b =>
                 {
                     b.HasOne("Kredvanta.Models.Loans.Loan", "Loan")
@@ -2451,6 +2789,25 @@ namespace Kredvanta.Data.Migrations
                     b.Navigation("Repayment");
 
                     b.Navigation("RepaymentSchedule");
+                });
+
+            modelBuilder.Entity("Kredvanta.Models.Repayments.RepaymentReversal", b =>
+                {
+                    b.HasOne("Kredvanta.Models.Repayments.Repayment", "Repayment")
+                        .WithOne("Reversal")
+                        .HasForeignKey("Kredvanta.Models.Repayments.RepaymentReversal", "RepaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kredvanta.Models.Identity.ApplicationUser", "ReversedByUser")
+                        .WithMany()
+                        .HasForeignKey("ReversedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Repayment");
+
+                    b.Navigation("ReversedByUser");
                 });
 
             modelBuilder.Entity("Kredvanta.Models.Repayments.RepaymentSchedule", b =>
@@ -2636,6 +2993,8 @@ namespace Kredvanta.Data.Migrations
             modelBuilder.Entity("Kredvanta.Models.Repayments.Repayment", b =>
                 {
                     b.Navigation("Allocations");
+
+                    b.Navigation("Reversal");
                 });
 
             modelBuilder.Entity("Kredvanta.Models.Repayments.RepaymentSchedule", b =>

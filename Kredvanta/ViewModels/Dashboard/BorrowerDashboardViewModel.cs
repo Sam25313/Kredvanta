@@ -1,91 +1,55 @@
-﻿using Kredvanta.Models.Enums;
-using Kredvanta.Models.Products;
+using Kredvanta.Models.Enums;
 using static Kredvanta.Models.Enums.LendingEnums;
 
-namespace Kredvanta.ViewModels.Dashboard
+namespace Kredvanta.ViewModels.Dashboard;
+
+public class BorrowerDashboardViewModel
 {
-    public class BorrowerDashboardViewModel
+    public string BorrowerFirstName { get; set; } = string.Empty;
+    public string BorrowerNumber { get; set; } = string.Empty;
+    public bool CanStartApplication { get; set; }
+    public int TotalApplications { get; set; }
+    public int ActiveLoans { get; set; }
+    public int PendingReview { get; set; }
+    public int TopupApplications { get; set; }
+    public decimal TotalOutstanding { get; set; }
+    public List<RecentApplicationVm> RecentApplications { get; set; } = new();
+    public List<DashboardProductVm> AvailableProducts { get; set; } = new();
+    public List<UpcomingRepaymentVm> UpcomingRepayments { get; set; } = new();
+    public Guid? StatementLoanId { get; set; }
+
+    public class RecentApplicationVm
     {
-        // Borrower information
-        public string BorrowerName { get; set; } = string.Empty;
-        public string BorrowerNumber { get; set; } = string.Empty;
-        public KycStatus KycStatus { get; set; }
+        public Guid Id { get; set; }
+        public string Reference { get; set; } = string.Empty;
+        public string ProductName { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        public LoanApplicationStatus Status { get; set; }
+        public DateTime Date { get; set; }
+    }
 
-        // Loan application statistics
-        public int TotalApplications { get; set; }
-        public int PendingApplications { get; set; }
-        public int ApprovedApplications { get; set; }
-        public int RejectedApplications { get; set; }
-        public int ApplicationsRequiringAction { get; set; }
+    public class DashboardProductVm
+    {
+        public Guid Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public decimal MinimumAmount { get; set; }
+        public decimal MaximumAmount { get; set; }
+        public decimal InterestRate { get; set; }
+        public InterestRateBasis InterestRateBasis { get; set; }
+        public InterestMethod InterestMethod { get; set; }
+        public int MinimumTermPeriods { get; set; }
+        public int MaximumTermPeriods { get; set; }
+        public RepaymentFrequency RepaymentFrequency { get; set; }
+    }
 
-        // Loan financial summary
-        public int ActiveLoans { get; set; }
-        public decimal TotalBorrowed { get; set; }
-        public decimal TotalOutstanding { get; set; }
-        public decimal TotalConfirmedRepayments { get; set; }
-
-        // Loan product catalogue
-        public int AvailableLoanProducts { get; set; }
-        public List<LoanProduct> AvailableProducts { get; set; } = new();
-
-        // Guided journey (NEW)
-        public BorrowerJourneyViewModel Journey { get; set; } = new();
-
-        // Dashboard collections
-        public List<ApplicationSummaryViewModel> RecentApplications { get; set; } = new();
-        public List<LoanSummaryViewModel> Loans { get; set; } = new();
-        public List<RecentRepaymentViewModel> RecentRepayments { get; set; } = new();
-
-        public class ApplicationSummaryViewModel
-        {
-            public Guid Id { get; set; }
-            public string ApplicationNumber { get; set; } = string.Empty;
-            public string LoanProductName { get; set; } = string.Empty;
-            public decimal RequestedAmount { get; set; }
-            public int RequestedTermPeriods { get; set; }
-            public string LoanPurpose { get; set; } = string.Empty;
-            public LoanApplicationStatus Status { get; set; }
-            public DateTime? SubmittedAt { get; set; }
-            public DateTime? DecisionAt { get; set; }
-            public int ProgressPercentage { get; set; }
-            public string ProgressMessage { get; set; } = string.Empty;
-            public List<ApplicationHistoryViewModel> History { get; set; } = new();
-        }
-
-        public class ApplicationHistoryViewModel
-        {
-            public LoanApplicationStatus? PreviousStatus { get; set; }
-            public LoanApplicationStatus NewStatus { get; set; }
-            public DateTime ChangedAt { get; set; }
-            public string? Notes { get; set; }
-            public string? ChangedByName { get; set; }
-        }
-
-        public class LoanSummaryViewModel
-        {
-            public Guid Id  { get; set; }
-            public string LoanNumber { get; set; } = string.Empty;
-            public string ProductName { get; set; } = string.Empty;
-            public decimal PrincipalAmount { get; set; }
-            public decimal TotalRepayable { get; set; }
-            public decimal OutstandingBalance { get; set; }
-            public LoanStatus Status { get; set; }
-            public DateOnly? DisbursementDate { get; set; }
-            public DateOnly? MaturityDate { get; set; }
-            public decimal ConfirmedRepayments { get; set; }
-            public decimal RepaymentProgress { get; set; }
-            public decimal NextInstallmentAmount { get; set; }
-            public DateOnly? NextInstallmentDate { get; set; }
-            public int OverdueInstallments { get; set; }
-        }
-
-        public class RecentRepaymentViewModel
-        {
-            public string ReceiptNumber { get; set; } = string.Empty;
-            public decimal Amount { get; set; }
-            public RepaymentMethod Method { get; set; }
-            public DateTime ReceivedAt { get; set; }
-            public RepaymentStatus Status { get; set; }
-        }
+    public class UpcomingRepaymentVm
+    {
+        public Guid LoanId { get; set; }
+        public string LoanNumber { get; set; } = string.Empty;
+        public int InstallmentNumber { get; set; }
+        public DateOnly DueDate { get; set; }
+        public decimal AmountDue { get; set; }
+        public ScheduleStatus Status { get; set; }
     }
 }

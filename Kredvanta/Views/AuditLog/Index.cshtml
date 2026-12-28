@@ -1,7 +1,7 @@
 ﻿@model List<Kredvanta.Controllers.AuditLogController.AuditRow>
 @{
     ViewData["Title"] = "Audit log";
-    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
     int currentPage = ViewBag.Page, size = ViewBag.PageSize, total = ViewBag.Total;
     var pages = (int)Math.Ceiling(total / (double)size);
 }

@@ -8,7 +8,7 @@ using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Controllers;
 
-[Authorize(Policy = "CaseReader")]
+[Authorize(Policy = "StaffWorkspace")]
 [Route("staff")]
 public class StaffHomeController : Controller
 {
@@ -23,7 +23,6 @@ public class StaffHomeController : Controller
         var apps = _db.LoanApplications.AsNoTracking();
         var open = new[]
         {
-            LoanApplicationStatus.Submitted,
             LoanApplicationStatus.UnderReview,
             LoanApplicationStatus.DocumentsRequired
         };
@@ -38,13 +37,17 @@ public class StaffHomeController : Controller
                 await apps.CountAsync(a => a.Status == LoanApplicationStatus.Submitted),
                 Url.Action("Index", "StaffApplications", new { status = LoanApplicationStatus.Submitted })!));
 
-            cards.Add(new WorkCard(2, "Waiting for the applicant", "You asked for more documents. Nothing to do until they respond.",
+            cards.Add(new WorkCard(2, "Applications under review", "Continue intake review, check verification progress, and assess affordability when employment is verified.",
+                await apps.CountAsync(a => a.Status == LoanApplicationStatus.UnderReview),
+                Url.Action("Index", "StaffApplications", new { status = LoanApplicationStatus.UnderReview })!));
+
+            cards.Add(new WorkCard(3, "Waiting for the applicant", "You asked for more documents. Nothing to do until they respond.",
                 await apps.CountAsync(a => a.Status == LoanApplicationStatus.DocumentsRequired),
                 Url.Action("Index", "StaffApplications", new { status = LoanApplicationStatus.DocumentsRequired })!));
         }
 
         // Stage 3: documents
-        if (Has(AppRoles.VerificationOfficer, AppRoles.KycOfficer))
+        if (Has(AppRoles.KycOfficer))
         {
             cards.Add(new WorkCard(3, "Documents to review", "Uploaded documents that nobody has accepted or rejected yet.",
                 await _db.LoanApplicationDocuments.CountAsync(d =>
@@ -63,7 +66,7 @@ public class StaffHomeController : Controller
         }
 
         // Stage 5: employer
-        if (Has(AppRoles.VerificationOfficer))
+        if (Has(AppRoles.KycOfficer))
         {
             cards.Add(new WorkCard(5, "Employer checks", "Open applications without an independently verified employer confirmation.",
                 await apps.CountAsync(a => open.Contains(a.Status) &&
@@ -73,7 +76,7 @@ public class StaffHomeController : Controller
         }
 
         // Stage 6: assessment
-        if (Has(AppRoles.CreditAnalyst))
+        if (Has(AppRoles.LoanOfficer))
         {
             cards.Add(new WorkCard(6, "Ready to assess", "Under review with employment verified and no up-to-date assessment.",
                 await apps.CountAsync(a => a.Status == LoanApplicationStatus.UnderReview &&
@@ -88,7 +91,7 @@ public class StaffHomeController : Controller
         // Stage 7: decision
         if (Has(AppRoles.CreditManager))
         {
-            cards.Add(new WorkCard(7, "Awaiting your decision", "Recommended by an analyst and waiting for a credit manager.",
+            cards.Add(new WorkCard(7, "Awaiting your decision", "Recommended by a loan officer and waiting for a credit manager.",
                 await apps.CountAsync(a => a.Status == LoanApplicationStatus.Recommended),
                 Url.Action("Index", "StaffDecisions")!));
         }
@@ -103,14 +106,18 @@ public class StaffHomeController : Controller
                 Url.Action("Index", "StaffOffers")!));
         }
 
-        // Finance
-        if (Has(AppRoles.FinanceOfficer))
+        // Disbursement
+        if (Has(AppRoles.DisbursementOfficer))
         {
-            cards.Add(new WorkCard(9, "Ready for disbursement", "Signed agreements awaiting payout recording.",
+            cards.Add(new WorkCard(9, "Ready for disbursement", "Signed agreements awaiting payout.",
                 await apps.CountAsync(a => a.Status == LoanApplicationStatus.ReadyForDisbursement &&
                     _db.LoanOffers.Any(o => o.LoanApplicationId == a.Id && o.Status == OfferStatus.Accepted)),
                 Url.Action("Index", "StaffFinance")!));
+        }
 
+        // Repayment servicing
+        if (Has(AppRoles.FinanceOfficer))
+        {
             cards.Add(new WorkCard(10, "Loans to service", "Active and overdue loans with repayment schedules to monitor.",
                 await _db.Loans.CountAsync(l => l.Status == LoanStatus.Active || l.Status == LoanStatus.Overdue),
                 Url.Action("Index", "StaffRepayments")!));
@@ -122,7 +129,9 @@ public class StaffHomeController : Controller
             var since = DateTime.UtcNow.AddHours(-24);
             cards.Add(new WorkCard(11, "Audit events in the last 24 hours", "Open the audit log to filter and review them.",
                 await _db.AuditLogs.CountAsync(a => a.ActionDate >= since),
-                Url.Action("Index", "AuditLog")!, ShowAllClear: false));
+                Url.RouteUrl("AuditLogIndex")!, ShowAllClear: false));
+            cards.Add(new WorkCard(12, "Loans", "Read-only access to loan, schedule, and repayment records.",
+                await _db.Loans.CountAsync(), Url.Action("Index", "StaffRepayments")!));
         }
 
         return View(new StaffHomeViewModel

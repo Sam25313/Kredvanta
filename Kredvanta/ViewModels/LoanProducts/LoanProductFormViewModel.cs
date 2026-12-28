@@ -41,8 +41,11 @@ namespace Kredvanta.ViewModels.LoanProducts
 
         [Required]
         [Range(0, 100)]
-        [Display(Name = "Annual Interest Rate (%)")]
-        public decimal AnnualInterestRate { get; set; }
+        [Display(Name = "Interest Rate (%)")]
+        public decimal InterestRate { get; set; }
+
+        [Display(Name = "Rate Basis")]
+        public InterestRateBasis InterestRateBasis { get; set; } = InterestRateBasis.PerAnnum;
 
         [Display(Name = "Interest Calculation Method")]
         public InterestMethod InterestMethod { get; set; }

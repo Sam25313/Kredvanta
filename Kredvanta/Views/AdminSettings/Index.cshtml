@@ -29,8 +29,15 @@
 		<div class="col-lg-6">
 			<div class="card border-0 shadow-sm h-100"><div class="card-body p-4">
 				<h5 class="fw-bold mb-3">Governance</h5>
-				<p class="text-muted">Sensitive platform settings are controlled by deployment configuration and policy approval.</p>
+				<p class="text-muted">Manage borrower-facing pricing and governed platform areas.</p>
 				<div class="d-grid gap-2">
+					@if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+					@if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+					<form asp-controller="AdminSettings" asp-action="UpdateFinancialStatementFee" method="post" class="border rounded p-3">
+						<label for="financialStatementFee" class="form-label fw-semibold">Financial statement generation fee (KSh)</label>
+						<div class="input-group"><span class="input-group-text">KSh</span><input id="financialStatementFee" name="fee" type="number" min="1" max="1000000" step="1" value="@Model.FinancialStatementFee.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control" required /><button class="btn btn-primary" type="submit">Save fee</button></div>
+						<div class="form-text">The fee is stored with each preview and cannot change after that preview is created.</div>
+					</form>
 					<a asp-controller="CreditPolicyManagement" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-sliders me-2"></i>Manage credit policies</a>
 					<a asp-controller="AdminStaff" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-person-gear me-2"></i>Manage staff access</a>
 					<a asp-controller="AuditLog" asp-action="Index" class="btn btn-outline-primary"><i class="bi bi-journal-text me-2"></i>Review audit log</a>

@@ -6,14 +6,14 @@ namespace Kredvanta.Controllers;
 
 public class GoController : Controller
 {
-    [Authorize]
+    [Authorize(Policy = "ApplicationRole")]
     [HttpGet("/go")]
     public IActionResult Index()
     {
         if (User.IsInRole(AppRoles.Administrator))
             return RedirectToAction("Index", "AdminDashboard");
 
-        if (AppRoles.CaseReaders.Any(User.IsInRole))
+        if (AppRoles.StaffMembers.Any(User.IsInRole))
             return RedirectToAction("Index", "StaffHome");
 
         return RedirectToAction("Index", "Dashboard");   // borrower

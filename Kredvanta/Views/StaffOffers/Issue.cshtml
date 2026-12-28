@@ -1,4 +1,5 @@
-﻿@model Kredvanta.Controllers.StaffOffersController.IssuePage
+﻿@using static Kredvanta.Models.Enums.LendingEnums
+@model Kredvanta.Controllers.StaffOffersController.IssuePage
 
 @{
     ViewData["Title"] = "Prepare loan offer";
@@ -31,10 +32,10 @@
         </div>
 
         <div class="row g-3 mb-4">
-            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Approved principal</div><div class="h4 fw-bold mb-0">KES @terms.Principal.ToString("N2")</div><div class="small text-muted">Requested: KES @Model.Requested.ToString("N2")</div></div></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Net proceeds</div><div class="h4 fw-bold text-success mb-0">KES @terms.NetProceeds.ToString("N2")</div><div class="small text-muted">After KES @terms.Fee.ToString("N2") fee</div></div></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Total to repay</div><div class="h4 fw-bold mb-0">KES @terms.TotalRepayable.ToString("N2")</div><div class="small text-muted">Interest: KES @terms.TotalInterest.ToString("N2")</div></div></div></div>
-            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Regular instalment</div><div class="h4 fw-bold mb-0">KES @terms.Instalment.ToString("N2")</div><div class="small text-muted">@terms.Term @terms.Frequency instalments</div></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Interest alone</div><div class="h4 fw-bold mb-0">KES @terms.TotalInterest.ToString("N2")</div><div class="small text-muted">Total interest over the loan term</div></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Loan principal</div><div class="h4 fw-bold mb-0">KES @terms.Principal.ToString("N2")</div><div class="small text-muted">Net proceeds: KES @terms.NetProceeds.ToString("N2") after fees</div></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">Principal + interest (total repayable)</div><div class="h4 fw-bold mb-0">KES @terms.TotalRepayable.ToString("N2")</div><div class="small text-muted">KES @terms.Principal.ToString("N2") principal + KES @terms.TotalInterest.ToString("N2") interest</div></div></div></div>
+            <div class="col-sm-6 col-xl-3"><div class="card border-0 shadow-sm rounded-4 h-100"><div class="card-body"><div class="small text-muted">@(terms.Frequency == RepaymentFrequency.Monthly ? "Monthly amount payable" : $"Amount per {terms.Frequency} instalment")</div><div class="h4 fw-bold mb-0">KES @terms.Instalment.ToString("N2")</div><div class="small text-muted">@terms.Term @terms.Frequency instalments</div></div></div></div>
         </div>
 
         <div class="row g-4">
@@ -62,7 +63,7 @@
                     <div class="card-body p-4">
                         <h2 class="h5 fw-bold">Offer details</h2>
                         <dl class="mb-0">
-                            <dt class="small text-muted mt-3">Annual interest rate</dt><dd>@terms.Rate.ToString("N2")% · @terms.Method</dd>
+                            <dt class="small text-muted mt-3">Interest rate</dt><dd>@terms.Rate.ToString("0.####")% @terms.RateBasis.ToString().Replace("Per", "per ").ToLowerInvariant() · @terms.Method</dd>
                             <dt class="small text-muted">First instalment</dt><dd>@terms.FirstDue.ToString("dd MMM yyyy")</dd>
                             <dt class="small text-muted">Processing fee</dt><dd>KES @terms.Fee.ToString("N2")</dd>
                             @if (!string.IsNullOrWhiteSpace(terms.Conditions))

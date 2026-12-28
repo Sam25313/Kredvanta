@@ -1,7 +1,9 @@
-﻿using Kredvanta.Data;
+﻿using Kredvanta.Authorization;
+using Kredvanta.Data;
 using Kredvanta.Models.Loans;
 using Kredvanta.Models.Repayments;
 using Kredvanta.Services.Audit;
+using Kredvanta.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
 using static Kredvanta.Models.Enums.LendingEnums;
 
@@ -14,6 +16,7 @@ public class RecordPaymentRequest
     public RepaymentMethod Method { get; set; }
     public string? Reference { get; set; }
     public string? PayerPhone { get; set; }
+    public string? ExternalTransactionId { get; set; }
     public DateTime? ReceivedAt { get; set; }
     public string IdempotencyKey { get; set; } = "";
 }
@@ -27,6 +30,7 @@ public record RepaymentResult(bool Succeeded, string? Error = null, string? Mess
 public interface IRepaymentService
 {
     Task<RepaymentResult> RecordAsync(RecordPaymentRequest r, string userId, CancellationToken ct = default);
+    Task<RepaymentResult> RecordMpesaCallbackAsync(RecordPaymentRequest r, string borrowerUserId, CancellationToken ct = default);
     Task<RepaymentResult> ReverseAsync(Guid repaymentId, string reason, string userId, CancellationToken ct = default);
     Task<int> RefreshAllAsync(CancellationToken ct = default);
 }
@@ -38,18 +42,54 @@ public class RepaymentService : IRepaymentService
     private readonly ApplicationDbContext _db;
     private readonly IAuditService _audit;
     private readonly IConfiguration _config;
+    private readonly IUserRoleReader _roles;
 
-    public RepaymentService(ApplicationDbContext db, IAuditService audit, IConfiguration config)
-    { _db = db; _audit = audit; _config = config; }
+    public RepaymentService(ApplicationDbContext db, IAuditService audit, IConfiguration config, IUserRoleReader roles)
+    { _db = db; _audit = audit; _config = config; _roles = roles; }
 
     // ---------- Record ----------
 
-    public async Task<RepaymentResult> RecordAsync(RecordPaymentRequest r, string userId, CancellationToken ct = default)
+    public Task<RepaymentResult> RecordAsync(RecordPaymentRequest r, string userId, CancellationToken ct = default)
+        => RecordCoreAsync(r, userId, isMpesaCallback: false, ct);
+
+    public async Task<RepaymentResult> RecordMpesaCallbackAsync(RecordPaymentRequest r, string borrowerUserId,
+        CancellationToken ct = default)
     {
+        if (r.Method != RepaymentMethod.Mpesa || string.IsNullOrWhiteSpace(r.ExternalTransactionId) ||
+            string.IsNullOrWhiteSpace(r.Reference))
+            return RepaymentResult.Fail("The M-Pesa callback is missing its verified transaction details.");
+
+        if (await _db.Repayments.AnyAsync(p => p.ExternalTransactionId == r.ExternalTransactionId, ct))
+            return RepaymentResult.Ok("This M-Pesa payment was already recorded.");
+
+        var result = await RecordCoreAsync(r, borrowerUserId, isMpesaCallback: true, ct);
+        if (!result.Succeeded && await _db.Repayments.AnyAsync(
+                p => p.ExternalTransactionId == r.ExternalTransactionId, ct))
+        {
+            foreach (var entry in _db.ChangeTracker.Entries()
+                         .Where(entry => entry.Entity is not MpesaRepaymentAttempt).ToList())
+                entry.State = EntityState.Detached;
+            return RepaymentResult.Ok("This M-Pesa payment was already recorded.");
+        }
+        return result;
+    }
+
+    private async Task<RepaymentResult> RecordCoreAsync(RecordPaymentRequest r, string userId,
+        bool isMpesaCallback, CancellationToken ct)
+    {
+        if (!isMpesaCallback)
+        {
+            var roles = await _roles.GetRolesAsync(userId, ct);
+            if (roles is null || (!roles.Contains(AppRoles.FinanceOfficer) && !roles.Contains(AppRoles.Administrator)))
+                return RepaymentResult.Fail("Only Finance Officers or Administrators can record repayments.");
+        }
+
         if (r.Amount <= 0) return RepaymentResult.Fail("The amount must be greater than zero.");
         if (string.IsNullOrWhiteSpace(r.IdempotencyKey)) return RepaymentResult.Fail("Reload the page and try again.");
 
-        var externalId = string.IsNullOrWhiteSpace(r.Reference) ? "IDEM-" + r.IdempotencyKey : r.Reference.Trim();
+        var externalId = isMpesaCallback && !string.IsNullOrWhiteSpace(r.ExternalTransactionId)
+            ? r.ExternalTransactionId.Trim()
+            : string.IsNullOrWhiteSpace(r.Reference) ? "IDEM-" + r.IdempotencyKey : r.Reference.Trim();
         if (await _db.Repayments.AnyAsync(p => p.ExternalTransactionId == externalId, ct))
             return RepaymentResult.Ok("This payment was already recorded.");
 
@@ -63,7 +103,10 @@ public class RepaymentService : IRepaymentService
             .FirstOrDefaultAsync(l => l.Id == r.LoanId, ct);
         if (loan is null) return RepaymentResult.Fail("Loan not found.");
         if (!Collectable.Contains(loan.Status)) return RepaymentResult.Fail($"This loan is {loan.Status} and cannot take payments.");
-        if (loan.Borrower.ApplicationUserId == userId) return RepaymentResult.Fail("You cannot record payments on your own loan.");
+        if (!isMpesaCallback && loan.Borrower.ApplicationUserId == userId)
+            return RepaymentResult.Fail("You cannot record payments on your own loan.");
+        if (isMpesaCallback && loan.Borrower.ApplicationUserId != userId)
+            return RepaymentResult.Fail("The borrower does not own this loan.");
 
         var owed = await OwedAsync(loan, ct);
         var outstanding = owed.Sum(o => o.Total);
@@ -88,6 +131,8 @@ public class RepaymentService : IRepaymentService
         };
         _db.Repayments.Add(repayment);
 
+        var previousBalance = loan.OutstandingBalance;
+        var previousLoanStatus = loan.Status;
         foreach (var l in lines)
         {
             var s = loan.RepaymentSchedules.First(x => x.Id == l.ScheduleId);
@@ -112,8 +157,11 @@ public class RepaymentService : IRepaymentService
             r.Amount,
             r.Method,
             Reference = externalId,
-            Balance = loan.OutstandingBalance,
-            LoanStatus = loan.Status.ToString()
+            ApplicationId = loan.LoanApplicationId,
+            PreviousBalance = previousBalance,
+            NewBalance = loan.OutstandingBalance,
+            PreviousLoanStatus = previousLoanStatus.ToString(),
+            NewLoanStatus = loan.Status.ToString()
         });
 
         try { await _db.SaveChangesAsync(ct); }
@@ -127,6 +175,10 @@ public class RepaymentService : IRepaymentService
 
     public async Task<RepaymentResult> ReverseAsync(Guid repaymentId, string reason, string userId, CancellationToken ct = default)
     {
+        var roles = await _roles.GetRolesAsync(userId, ct);
+        if (roles is null || !roles.Contains(AppRoles.FinanceOfficer))
+            return RepaymentResult.Fail("Only a Finance Officer can reverse a payment.");
+
         if (string.IsNullOrWhiteSpace(reason)) return RepaymentResult.Fail("A reason is required to reverse a payment.");
 
         var p = await _db.Repayments.Include(x => x.Allocations).FirstOrDefaultAsync(x => x.Id == repaymentId, ct);
@@ -142,6 +194,18 @@ public class RepaymentService : IRepaymentService
         if (loan.Status is LoanStatus.WrittenOff or LoanStatus.Cancelled)
             return RepaymentResult.Fail($"A {loan.Status} loan cannot be changed here.");
 
+        var previousBalance = loan.OutstandingBalance;
+        var reversedAt = DateTime.UtcNow;
+        var reversal = new RepaymentReversal
+        {
+            RepaymentId = p.Id,
+            Amount = p.Amount,
+            Reason = reason.Trim(),
+            ReversedAt = reversedAt,
+            ReversedByUserId = userId
+        };
+        _db.RepaymentReversals.Add(reversal);
+
         foreach (var a in p.Allocations)
         {
             var s = loan.RepaymentSchedules.First(x => x.Id == a.RepaymentScheduleId);
@@ -150,18 +214,30 @@ public class RepaymentService : IRepaymentService
 
         p.Status = RepaymentStatus.Reversed;
         p.ReversalReason = reason.Trim();
-        p.ReversedAt = DateTime.UtcNow;
+        p.ReversedAt = reversedAt;
         p.ReversedByUserId = userId;
 
         loan.OutstandingBalance = Math.Min(loan.TotalRepayable, loan.OutstandingBalance + p.Amount);
         if (loan.Status == LoanStatus.Completed) loan.Status = LoanStatus.Active;
         Refresh(loan, DateOnly.FromDateTime(DateTime.UtcNow));
 
-        _audit.Record("RepaymentReversed", nameof(Repayment), p.Id.ToString(), reason.Trim(),
-            new { p.ReceiptNumber, p.Amount, Balance = loan.OutstandingBalance });
+        _audit.Record("RepaymentReversed", nameof(RepaymentReversal), reversal.Id.ToString(), reason.Trim(),
+            new
+            {
+                OriginalRepaymentId = p.Id,
+                p.ReceiptNumber,
+                p.Amount,
+                LoanId = loan.Id,
+                ApplicationId = loan.LoanApplicationId,
+                PreviousStatus = RepaymentStatus.Confirmed.ToString(),
+                NewStatus = p.Status.ToString(),
+                PreviousBalance = previousBalance,
+                NewBalance = loan.OutstandingBalance
+            });
 
         try { await _db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return RepaymentResult.Fail("This loan was changed by someone else. Reload and try again."); }
+        catch (DbUpdateException) { return RepaymentResult.Fail("This payment has already been reversed or changed. Reload and try again."); }
 
         return RepaymentResult.Ok($"Payment {p.ReceiptNumber} reversed.");
     }

@@ -1,4 +1,5 @@
 ﻿
+using Kredvanta.Authorization;
 using Kredvanta.Data;
 using Kredvanta.Models.Borrowers;
 using Kredvanta.ViewModels.Borrowers;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kredvanta.Controllers
 {
-    [Authorize(Roles = "Administrator,LoanOfficer,CreditManager")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.LoanOfficer}")]
     public class BorrowersController : Controller
     {
         private readonly ApplicationDbContext _context;

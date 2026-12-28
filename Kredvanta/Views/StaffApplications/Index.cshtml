@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = "Application Queue";
-    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
     var current = ViewBag.StatusFilter as LoanApplicationStatus?;
 }
 
@@ -46,7 +46,7 @@
                         <th>Status</th>
                         <th>Submitted</th>
                         <th>Docs to review</th>
-                        <th class="pe-4"></th>
+                        <th class="pe-4">Actions</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -61,7 +61,19 @@
                             <td>@(a.SubmittedAt?.ToLocalTime().ToString("dd MMM yyyy") ?? "—")</td>
                             <td>@(a.PendingDocuments > 0 ? a.PendingDocuments.ToString() : "—")</td>
                             <td class="pe-4">
-                                <a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@a.Id">Open</a>
+                                <div class="d-flex flex-wrap gap-2 justify-content-end">
+                                    @if (User.IsInRole(AppRoles.LoanOfficer) && a.Status == LoanApplicationStatus.Submitted)
+                                    {
+                                        <form asp-action="StartReview" asp-route-id="@a.Id" method="post">
+                                            <button class="btn btn-sm btn-success">Start review</button>
+                                        </form>
+                                    }
+                                    @if (User.IsInRole(AppRoles.LoanOfficer) && a.Status == LoanApplicationStatus.UnderReview)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary" asp-controller="StaffAppraisal" asp-action="Index" asp-route-applicationId="@a.Id">Assess affordability</a>
+                                    }
+                                    <a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@a.Id">Open</a>
+                                </div>
                             </td>
                         </tr>
                     }

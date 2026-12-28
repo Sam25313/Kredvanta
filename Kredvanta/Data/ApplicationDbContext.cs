@@ -38,6 +38,8 @@ namespace Kredvanta.Data
         public DbSet<LoanDisbursement> LoanDisbursements => Set<LoanDisbursement>();
         public DbSet<RepaymentSchedule> RepaymentSchedules => Set<RepaymentSchedule>();
         public DbSet<Repayment> Repayments => Set<Repayment>();
+        public DbSet<MpesaRepaymentAttempt> MpesaRepaymentAttempts => Set<MpesaRepaymentAttempt>();
+        public DbSet<RepaymentReversal> RepaymentReversals => Set<RepaymentReversal>();
         public DbSet<RepaymentAllocation> RepaymentAllocations => Set<RepaymentAllocation>();
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
@@ -49,11 +51,12 @@ namespace Kredvanta.Data
         public DbSet<LoanOffer> LoanOffers => Set<LoanOffer>();
         public DbSet<LoanAgreement> LoanAgreements => Set<LoanAgreement>();
         public DbSet<AgreementSignature> AgreementSignatures => Set<AgreementSignature>();
-
-
+        public DbSet<BusinessFundingReport> BusinessFundingReports => Set<BusinessFundingReport>();
+        public DbSet<ApplicationSetting> ApplicationSettings => Set<ApplicationSetting>();
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
+            EnsureAuditLogsAppendOnly();
             StampUpdatedAt();
             return base.SaveChanges(acceptAllChangesOnSuccess);
         }
@@ -62,8 +65,18 @@ namespace Kredvanta.Data
             bool acceptAllChangesOnSuccess,
             CancellationToken cancellationToken = default)
         {
+            EnsureAuditLogsAppendOnly();
             StampUpdatedAt();
             return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private void EnsureAuditLogsAppendOnly()
+        {
+            if (ChangeTracker.Entries<AuditLog>().Any(entry =>
+                    entry.State is EntityState.Modified or EntityState.Deleted))
+            {
+                throw new InvalidOperationException("Audit log entries are append-only and cannot be changed or deleted.");
+            }
         }
 
         private void StampUpdatedAt()
@@ -90,6 +103,77 @@ namespace Kredvanta.Data
             ConfigureBorrowerVerificationDocuments(builder);
             ConfigureCredit(builder);
             ConfigureContracts(builder);
+            ConfigureBusinessFundingReports(builder);
+            ConfigureApplicationSettings(builder);
+            ConfigureMpesaRepaymentAttempts(builder);
+        }
+
+        private static void ConfigureApplicationSettings(ModelBuilder builder)
+        {
+            builder.Entity<ApplicationSetting>(entity =>
+            {
+                entity.HasIndex(setting => setting.Key).IsUnique();
+                entity.Property(setting => setting.Key).HasMaxLength(100).IsRequired();
+                entity.Property(setting => setting.Value).HasMaxLength(1000).IsRequired();
+            });
+        }
+
+        private static void ConfigureMpesaRepaymentAttempts(ModelBuilder builder)
+        {
+            builder.Entity<MpesaRepaymentAttempt>(entity =>
+            {
+                entity.HasIndex(attempt => attempt.CheckoutRequestId).IsUnique()
+                    .HasFilter("[CheckoutRequestId] IS NOT NULL");
+                entity.HasIndex(attempt => new { attempt.LoanId, attempt.StartedAt });
+                entity.Property(attempt => attempt.BorrowerUserId).HasMaxLength(450).IsRequired();
+                entity.Property(attempt => attempt.Amount).HasPrecision(18, 2);
+                entity.Property(attempt => attempt.PhoneNumber).HasMaxLength(12).IsRequired();
+                entity.Property(attempt => attempt.CheckoutRequestId).HasMaxLength(100);
+                entity.Property(attempt => attempt.MerchantRequestId).HasMaxLength(100);
+                entity.Property(attempt => attempt.MpesaReceiptNumber).HasMaxLength(30);
+                entity.Property(attempt => attempt.ResultDescription).HasMaxLength(500);
+                entity.Property(attempt => attempt.Status).HasConversion<string>().HasMaxLength(20);
+
+                entity.HasOne(attempt => attempt.Loan).WithMany()
+                    .HasForeignKey(attempt => attempt.LoanId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<ApplicationUser>().WithMany()
+                    .HasForeignKey(attempt => attempt.BorrowerUserId).OnDelete(DeleteBehavior.Restrict);
+            });
+        }
+
+        private static void ConfigureBusinessFundingReports(ModelBuilder builder)
+        {
+            builder.Entity<BusinessFundingReport>(entity =>
+            {
+                entity.HasIndex(report => new { report.OwnerUserId, report.CreatedAt });
+                entity.HasIndex(report => report.CheckoutRequestId).IsUnique()
+                    .HasFilter("[CheckoutRequestId] IS NOT NULL");
+                entity.Property(report => report.OwnerUserId).HasMaxLength(450).IsRequired();
+                entity.Property(report => report.BusinessName).HasMaxLength(150).IsRequired();
+                entity.Property(report => report.MpesaPhoneNumber).HasMaxLength(12).IsRequired();
+                entity.Property(report => report.CheckoutRequestId).HasMaxLength(100);
+                entity.Property(report => report.MerchantRequestId).HasMaxLength(100);
+                entity.Property(report => report.MpesaReceiptNumber).HasMaxLength(30);
+                entity.Property(report => report.PaymentResult).HasMaxLength(500);
+                entity.Property(report => report.PaymentStatus).HasConversion<string>().HasMaxLength(20);
+                entity.Property(report => report.StatementAssetsJson).HasColumnType("nvarchar(max)");
+                entity.Property(report => report.StatementLiabilitiesJson).HasColumnType("nvarchar(max)");
+                entity.Property(report => report.StatementIncomeJson).HasColumnType("nvarchar(max)");
+                entity.Property(report => report.StatementExpensesJson).HasColumnType("nvarchar(max)");
+
+                foreach (var property in new[]
+                {
+                    nameof(BusinessFundingReport.CashAvailable), nameof(BusinessFundingReport.InventoryValue),
+                    nameof(BusinessFundingReport.ReceivablesValue), nameof(BusinessFundingReport.EquipmentValue),
+                    nameof(BusinessFundingReport.CurrentPayables), nameof(BusinessFundingReport.ExistingLoans),
+                    nameof(BusinessFundingReport.StartupCosts), nameof(BusinessFundingReport.MonthlyOperatingCosts),
+                    nameof(BusinessFundingReport.OwnerContribution), nameof(BusinessFundingReport.FeeAmount)
+                })
+                    entity.Property<decimal>(property).HasPrecision(18, 2);
+
+                entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(report => report.OwnerUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
         }
 
         private static void ConfigureBorrowers(ModelBuilder builder)
@@ -163,7 +247,7 @@ namespace Kredvanta.Data
                 entity.Property(x => x.ImageUrl).HasMaxLength(500);
                 entity.Property(x => x.MinimumAmount).HasPrecision(18, 2);
                 entity.Property(x => x.MaximumAmount).HasPrecision(18, 2);
-                entity.Property(x => x.AnnualInterestRate).HasPrecision(9, 4);
+                entity.Property(x => x.InterestRate).HasColumnName("AnnualInterestRate").HasPrecision(18, 4);
                 entity.Property(x => x.ProcessingFeePercentage).HasPrecision(9, 4);
                 entity.Property(x => x.ProcessingFeeFixed).HasPrecision(18, 2);
                 entity.ToTable(table =>
@@ -194,8 +278,10 @@ namespace Kredvanta.Data
                 entity.HasIndex(x => x.ApplicationNumber).IsUnique();
                 entity.Property(x => x.ApplicationNumber).HasMaxLength(40).IsRequired();
                 entity.Property(x => x.RequestedAmount).HasPrecision(18, 2);
+                entity.Property(x => x.InterestRateSnapshot).HasPrecision(18, 4);
                 entity.Property(x => x.LoanPurpose).HasMaxLength(1000).IsRequired();
                 entity.Property(x => x.CancellationReason).HasMaxLength(2000);
+                entity.Property(x => x.RecommendedByUserId).HasMaxLength(450);
                 entity.Property(x => x.RowVersion).IsRowVersion();
 
                 entity.HasOne(x => x.Borrower)
@@ -349,7 +435,7 @@ namespace Kredvanta.Data
                 entity.Property(x => x.ProductNameSnapshot).HasMaxLength(150).IsRequired();
                 entity.Property(x => x.ProductCodeSnapshot).HasMaxLength(30).IsRequired();
                 entity.Property(x => x.PrincipalAmount).HasPrecision(18, 2);
-                entity.Property(x => x.AnnualInterestRate).HasPrecision(9, 4);
+                entity.Property(x => x.InterestRate).HasColumnName("AnnualInterestRate").HasPrecision(18, 4);
                 entity.Property(x => x.TotalInterest).HasPrecision(18, 2);
                 entity.Property(x => x.ProcessingFee).HasPrecision(18, 2);
                 entity.Property(x => x.TotalRepayable).HasPrecision(18, 2);
@@ -381,11 +467,15 @@ namespace Kredvanta.Data
                 entity.Property(x => x.Amount).HasPrecision(18, 2);
                 entity.Property(x => x.TransactionReference).HasMaxLength(100);
                 entity.Property(x => x.RecipientAccount).HasMaxLength(100);
+                entity.Property(x => x.MpesaConversationId).HasMaxLength(100);
+                entity.Property(x => x.MpesaOriginatorConversationId).HasMaxLength(100);
                 entity.Property(x => x.ProcessedByUserId).HasMaxLength(450).IsRequired();
                 entity.Property(x => x.IdempotencyKey).HasMaxLength(64);
                 entity.Property(x => x.RowVersion).IsRowVersion();
                 entity.HasIndex(x => x.TransactionReference).IsUnique().HasFilter("[TransactionReference] IS NOT NULL");
                 entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
+                entity.HasIndex(x => x.MpesaOriginatorConversationId).IsUnique()
+                    .HasFilter("[MpesaOriginatorConversationId] IS NOT NULL");
 
                 entity.HasOne(x => x.Loan)
                     .WithMany(x => x.Disbursements)
@@ -446,6 +536,26 @@ namespace Kredvanta.Data
                 entity.HasIndex(x => x.ExternalTransactionId).IsUnique().HasFilter("[ExternalTransactionId] IS NOT NULL");
                 entity.Property(x => x.RowVersion).IsRowVersion();
                 entity.ToTable(t => t.HasCheckConstraint("CK_Repayment_Amount", "[Amount] > 0"));
+            });
+
+            builder.Entity<RepaymentReversal>(entity =>
+            {
+                entity.HasIndex(x => x.RepaymentId).IsUnique();
+                entity.Property(x => x.Amount).HasPrecision(18, 2);
+                entity.Property(x => x.Reason).HasMaxLength(500).IsRequired();
+                entity.Property(x => x.ReversedByUserId).HasMaxLength(450).IsRequired();
+
+                entity.HasOne(x => x.Repayment)
+                    .WithOne(x => x.Reversal)
+                    .HasForeignKey<RepaymentReversal>(x => x.RepaymentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(x => x.ReversedByUser)
+                    .WithMany()
+                    .HasForeignKey(x => x.ReversedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.ToTable(t => t.HasCheckConstraint("CK_RepaymentReversal_Amount", "[Amount] > 0"));
             });
 
             builder.Entity<RepaymentAllocation>(entity =>
@@ -621,7 +731,7 @@ namespace Kredvanta.Data
                 e.Property(x => x.IssuedByUserId).HasMaxLength(450).IsRequired();
                 e.Property(x => x.AcceptedByUserId).HasMaxLength(450);
                 e.Property(x => x.Principal).HasPrecision(18, 2);
-                e.Property(x => x.AnnualInterestRate).HasPrecision(9, 4);
+                e.Property(x => x.InterestRate).HasColumnName("AnnualInterestRate").HasPrecision(18, 4);
                 e.Property(x => x.ProcessingFee).HasPrecision(18, 2);
                 e.Property(x => x.TotalInterest).HasPrecision(18, 2);
                 e.Property(x => x.TotalRepayable).HasPrecision(18, 2);

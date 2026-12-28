@@ -24,7 +24,8 @@ public class LoanOffer : BaseEntity
     public string ProductNameSnapshot { get; set; } = string.Empty;
     public string CurrencyCode { get; set; } = "KES";
     public decimal Principal { get; set; }
-    public decimal AnnualInterestRate { get; set; }
+    public decimal InterestRate { get; set; }
+    public InterestRateBasis InterestRateBasis { get; set; }
     public InterestMethod InterestMethod { get; set; }
     public RepaymentFrequency RepaymentFrequency { get; set; }
     public int TermPeriods { get; set; }

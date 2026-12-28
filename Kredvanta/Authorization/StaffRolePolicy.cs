@@ -16,8 +16,8 @@ public static class StaffRolePolicy
         if (roles.Contains(AppRoles.Auditor) && roles.Count > 1)
             return "An auditor cannot also hold other roles, because they would audit their own work.";
 
-        if (roles.Contains(AppRoles.CreditAnalyst) && roles.Contains(AppRoles.CreditManager))
-            return "The same person cannot be both credit analyst and credit manager.";
+        if (roles.Contains(AppRoles.DisbursementOfficer) && roles.Contains(AppRoles.FinanceOfficer))
+            return "A disbursement officer cannot also record repayments or payment reversals. Use separate accounts.";
 
         return null;
     }

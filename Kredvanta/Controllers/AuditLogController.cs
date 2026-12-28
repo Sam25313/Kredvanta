@@ -14,7 +14,7 @@ public class AuditLogController : Controller
     private readonly ApplicationDbContext _db;
     public AuditLogController(ApplicationDbContext db) => _db = db;
 
-    [HttpGet("")]
+    [HttpGet("", Name = "AuditLogIndex")]
     public async Task<IActionResult> Index(string? action, string? entity, string? entityId,
         DateTime? from, DateTime? to, int page = 1)
     {

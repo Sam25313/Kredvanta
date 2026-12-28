@@ -1,0 +1,158 @@
+@using Kredvanta.Services.Credit
+@model Kredvanta.Controllers.StaffDecisionsController.DecisionCase
+
+@{
+	ViewData["Title"] = "Credit decision " + Model.Number;
+	Layout = "_StaffLayout";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+	<div>
+		<div class="small text-uppercase text-muted">Credit decision review</div>
+		<h1 class="h2 fw-bold mb-1">@Model.Number</h1>
+		<span class="badge bg-secondary">@Model.Status</span>
+	</div>
+	<div class="d-flex gap-2">
+		<a asp-controller="StaffApplications" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-primary">Review application and documents</a>
+		<a asp-action="Index" class="btn btn-outline-secondary">Back to decisions</a>
+	</div>
+</div>
+
+@foreach (var (key, css) in new[] { ("Success", "success"), ("Error", "danger") })
+{
+	if (TempData[key] is string message)
+	{
+		<div class="alert alert-@css" role="status">@message</div>
+	}
+}
+
+<div class="row g-4 mb-4">
+	<div class="col-lg-6">
+		<div class="card border-0 shadow-sm h-100">
+			<div class="card-body">
+				<h2 class="h5 fw-bold">Application</h2>
+				<dl class="row mb-0">
+					<dt class="col-5 text-muted">Applicant</dt><dd class="col-7">@Model.Borrower</dd>
+					<dt class="col-5 text-muted">Product</dt><dd class="col-7">@Model.Product</dd>
+					<dt class="col-5 text-muted">Requested amount</dt><dd class="col-7">KES @Model.Amount.ToString("N2")</dd>
+					<dt class="col-5 text-muted">Term</dt><dd class="col-7">@Model.Term periods</dd>
+					<dt class="col-5 text-muted">Purpose</dt><dd class="col-7">@Model.Purpose</dd>
+					<dt class="col-5 text-muted">KYC</dt><dd class="col-7">@Model.KycStatus</dd>
+					<dt class="col-5 text-muted">Employment verification</dt><dd class="col-7">@Model.EmploymentOutcome</dd>
+					@if (!string.IsNullOrWhiteSpace(Model.EmploymentNotes))
+					{
+						<dt class="col-5 text-muted">Employment notes</dt><dd class="col-7">@Model.EmploymentNotes</dd>
+					}
+				</dl>
+			</div>
+		</div>
+	</div>
+	<div class="col-lg-6">
+		<div class="card border-0 shadow-sm h-100">
+			<div class="card-body">
+				<h2 class="h5 fw-bold">Loan Officer assessment</h2>
+				@if (Model.Assessment is { } assessment)
+				{
+					@if (assessment.Stale)
+					{
+						<div class="alert alert-danger">The application amount or term changed after assessment. The application must be reassessed.</div>
+					}
+					<dl class="row mb-0">
+						<dt class="col-6 text-muted">Recommendation</dt><dd class="col-6">@assessment.Recommendation</dd>
+						<dt class="col-6 text-muted">Verified monthly income</dt><dd class="col-6">KES @assessment.Income.ToString("N2")</dd>
+						<dt class="col-6 text-muted">Monthly instalment</dt><dd class="col-6">KES @assessment.Instalment.ToString("N2")</dd>
+						<dt class="col-6 text-muted">Debt service ratio</dt><dd class="col-6">@assessment.Ratio.ToString("P1")</dd>
+						<dt class="col-6 text-muted">Disposable income</dt><dd class="col-6">KES @assessment.Disposable.ToString("N2")</dd>
+						@if (!string.IsNullOrWhiteSpace(assessment.Flags))
+						{
+							<dt class="col-6 text-muted">Risk flags</dt><dd class="col-6">@assessment.Flags</dd>
+						}
+						@if (!string.IsNullOrWhiteSpace(assessment.Notes))
+						{
+							<dt class="col-6 text-muted">Assessment notes</dt><dd class="col-6">@assessment.Notes</dd>
+						}
+					</dl>
+				}
+				else
+				{
+					<div class="alert alert-warning mb-0">No current credit assessment is available.</div>
+				}
+			</div>
+		</div>
+	</div>
+</div>
+
+@if (Model.DualRequired)
+{
+	<div class="alert alert-info" role="note">This application exceeds the active policy's dual-approval threshold. A second, different Credit Manager must approve it. The second approval must match the first approval's amount and conditions.</div>
+}
+
+<div class="card border-0 shadow-sm mb-4">
+	<div class="card-header bg-white"><h2 class="h5 fw-bold mb-0">Decision history</h2></div>
+	@if (Model.Approvals.Count == 0)
+	{
+		<div class="card-body text-muted">No credit-manager decisions have been recorded.</div>
+	}
+	else
+	{
+		<div class="table-responsive">
+			<table class="table align-middle mb-0">
+				<thead class="table-light"><tr><th>Level</th><th>Decision</th><th>Amount</th><th>Conditions</th><th>Comments</th><th>By</th><th>When</th></tr></thead>
+				<tbody>
+					@foreach (var approval in Model.Approvals)
+					{
+						<tr>
+							<td>@approval.Level</td>
+							<td>@approval.Decision</td>
+							<td>@(approval.Amount.HasValue ? $"KES {approval.Amount.Value:N2}" : "—")</td>
+							<td>@(string.IsNullOrWhiteSpace(approval.Conditions) ? "—" : approval.Conditions)</td>
+							<td>@(string.IsNullOrWhiteSpace(approval.Comments) ? "—" : approval.Comments)</td>
+							<td>@approval.By</td>
+							<td>@approval.At.ToLocalTime().ToString("dd MMM yyyy HH:mm")</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+</div>
+
+@if (Model.CanDecide)
+{
+	<div class="card border-0 shadow-sm">
+		<div class="card-body">
+			<h2 class="h5 fw-bold">Record your decision</h2>
+			<p class="text-muted">Approve only after independently reviewing the supporting information. Declining requires a clear reason.</p>
+			<form asp-action="Decide" asp-route-id="@Model.Id" method="post" class="row g-3">
+				<div class="col-md-4">
+					<label class="form-label" for="decisionAction">Decision</label>
+					<select class="form-select" id="decisionAction" name="action" required>
+						<option value="@ApprovalAction.Approve">Approve</option>
+						<option value="@ApprovalAction.ApproveWithConditions">Approve with conditions</option>
+						<option value="@ApprovalAction.Decline">Decline</option>
+					</select>
+				</div>
+				<div class="col-md-4">
+					<label class="form-label" for="approvedAmount">Approved amount (KES)</label>
+					<input class="form-control" id="approvedAmount" name="approvedAmount" type="number" min="0.01" max="@Model.Amount" step="0.01" value="@Model.Amount" />
+					<div class="form-text">Must not exceed the requested amount; leave at the requested amount to approve in full.</div>
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="conditions">Conditions</label>
+					<textarea class="form-control" id="conditions" name="conditions" rows="2" maxlength="2000" placeholder="Required for approval with conditions"></textarea>
+				</div>
+				<div class="col-12">
+					<label class="form-label" for="reason">Reason / decision comments</label>
+					<textarea class="form-control" id="reason" name="reason" rows="3" maxlength="2000" placeholder="Required when declining; add rationale for your decision"></textarea>
+				</div>
+				<div class="col-12"><button class="btn btn-primary" type="submit">Record decision</button></div>
+			</form>
+		</div>
+	</div>
+}
+else
+{
+	<div class="alert alert-warning" role="status">
+		You cannot decide this application. It may belong to you, you may have recommended it, or you may already have approved it and need a different manager to continue.
+	</div>
+}

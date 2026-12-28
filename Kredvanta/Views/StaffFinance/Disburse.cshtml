@@ -2,7 +2,7 @@
 @model Kredvanta.Controllers.StaffFinanceController.DisbursePage
 @{
 	ViewData["Title"] = "Record disbursement";
-	Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_StaffLayout";
+	Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
 	var offer = Model.Offer!;
 	var netProceeds = offer.Principal - offer.ProcessingFee;
 }
@@ -15,7 +15,7 @@
 	</div>
 
 	<div class="alert alert-warning border-0 shadow-sm" role="note">
-		Record this only after you have confirmed the payout was sent. The amount must match the signed offer's net proceeds.
+		The amount must match the signed offer's net proceeds. M-Pesa payouts are sent to the borrower's registered phone and remain pending until Safaricom confirms the transfer.
 	</div>
 
 	<div class="row g-4">
@@ -48,7 +48,7 @@
 			<div class="card border-0 shadow-sm rounded-4">
 				<div class="card-header bg-white p-4">
 					<h2 class="h5 fw-bold mb-1">Payout details</h2>
-					<p class="text-muted small mb-0">Enter the transaction details from the payment provider or cash record.</p>
+					<p class="text-muted small mb-0">Choose M-Pesa to send the approved amount through Daraja B2C, or record a completed payout through another method.</p>
 				</div>
 				<div class="card-body p-4">
 					<form method="post" asp-action="Disburse" asp-route-id="@Model.Id">
@@ -65,12 +65,12 @@
 							<label asp-for="AmountPaid" class="form-label fw-semibold">Amount sent (@offer.CurrencyCode)</label>
 							<input asp-for="AmountPaid" class="form-control" type="number" step="0.01" min="0.01" />
 							<span asp-validation-for="AmountPaid" class="text-danger small"></span>
-							<div class="form-text">Must be exactly @offer.CurrencyCode @netProceeds.ToString("N2").</div>
+							<div class="form-text">Must be exactly @offer.CurrencyCode @netProceeds.ToString("N2"). M-Pesa requires whole-number KES.</div>
 						</div>
 
 						<div class="mb-3">
 							<label asp-for="RecipientAccount" class="form-label fw-semibold">Recipient account or destination</label>
-							<input asp-for="RecipientAccount" class="form-control" autocomplete="off" placeholder="Mobile number, bank account, or cash receipt details" />
+							<input asp-for="RecipientAccount" class="form-control" autocomplete="off" placeholder="M-Pesa uses the borrower's registered phone number" />
 							<span asp-validation-for="RecipientAccount" class="text-danger small"></span>
 						</div>
 
@@ -78,16 +78,16 @@
 							<label asp-for="Reference" class="form-label fw-semibold">Transaction reference</label>
 							<input asp-for="Reference" class="form-control" autocomplete="off" placeholder="Required except for cash" />
 							<span asp-validation-for="Reference" class="text-danger small"></span>
-							<div class="form-text">Do not reuse a reference already recorded for another payout.</div>
+							<div class="form-text">Required for completed non-cash payouts. M-Pesa references are recorded from Safaricom's callback.</div>
 						</div>
 
 						<div class="form-check mb-4">
 							<input class="form-check-input" type="checkbox" name="confirm" value="true" id="confirmPayout" required />
-							<label class="form-check-label" for="confirmPayout">I verified the recipient and confirm these funds have been sent.</label>
+							<label class="form-check-label" for="confirmPayout">I verified the approved amount and confirm this payout is authorized.</label>
 						</div>
 
 						<div class="d-flex flex-wrap gap-2">
-							<button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-2"></i>Record payout and create loan</button>
+							<button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-2"></i>Submit payout and create loan</button>
 							<a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
 						</div>
 					</form>

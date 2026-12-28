@@ -1,12 +1,15 @@
 
 using System.ComponentModel.DataAnnotations;
+using Kredvanta.Authorization;
 using Kredvanta.Models.Identity;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace Kredvanta.Areas.Identity.Pages.Account
 {
+    [AllowAnonymous]
     public class RegisterModel : PageModel
     {
         private readonly UserManager<ApplicationUser> _userManager;
@@ -120,7 +123,7 @@ namespace Kredvanta.Areas.Identity.Pages.Account
             // Assign the Borrower role.
             var roleResult = await _userManager.AddToRoleAsync(
                 user,
-                "Borrower");
+                AppRoles.Borrower);
 
             if (!roleResult.Succeeded)
             {

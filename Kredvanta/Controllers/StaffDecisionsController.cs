@@ -44,6 +44,7 @@ public class StaffDecisionsController : Controller
             .Include(a => a.Borrower).Include(a => a.LoanProduct)
             .FirstOrDefaultAsync(a => a.Id == id);
         if (app is null) return NotFound();
+        if (app.Status != LoanApplicationStatus.Recommended) return NotFound();
 
         await _audit.LogAsync("DecisionCaseViewed", "LoanApplication", id.ToString());
 
@@ -84,6 +85,7 @@ public class StaffDecisionsController : Controller
             Approvals = approvals,
             CanDecide = app.Status == LoanApplicationStatus.Recommended
                         && app.Borrower.ApplicationUserId != UserId
+                        && app.RecommendedByUserId != UserId
                         && approvals.All(a => a.ManagerId != UserId)
         });
     }

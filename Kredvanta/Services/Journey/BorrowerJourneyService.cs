@@ -1,4 +1,4 @@
-﻿using Kredvanta.Data;
+﻿ using Kredvanta.Data;
 using Kredvanta.Models.Applications;
 using Kredvanta.Services.Documents;
 using Kredvanta.Services.Eligibility;
@@ -120,7 +120,8 @@ public class BorrowerJourneyService : IBorrowerJourneyService
                 Description = p.Description,
                 MinimumAmount = p.MinimumAmount,
                 MaximumAmount = p.MaximumAmount,
-                AnnualInterestRate = p.AnnualInterestRate,
+                InterestRate = p.InterestRate,
+                InterestRateBasis = p.InterestRateBasis.ToString(),
                 MinimumTerm = p.MinimumTermPeriods,
                 MaximumTerm = p.MaximumTermPeriods,
                 Frequency = p.RepaymentFrequency.ToString(),

@@ -22,8 +22,10 @@ namespace Kredvanta.Models.Products
 
         public decimal MaximumAmount { get; set; }
 
-        // Annual nominal interest rate, expressed as a percentage.
-        public decimal AnnualInterestRate { get; set; }
+        // Interest rate is a percentage; RateBasis determines its period.
+        public decimal InterestRate { get; set; }
+
+        public InterestRateBasis InterestRateBasis { get; set; } = InterestRateBasis.PerAnnum;
 
         public InterestMethod InterestMethod { get; set; }
 

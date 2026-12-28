@@ -1,0 +1,58 @@
+@{
+	var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+	var dashboardActive = currentController == "Dashboard";
+	var applicationsActive = currentController == "LoanApplications";
+	var topupsActive = currentController == "AvailableLoans";
+	var statementActive = currentController == "BorrowerLoan";
+	var statementLoanId = ViewData["BorrowerStatementLoanId"] as Guid?;
+	if (!statementLoanId.HasValue && Guid.TryParse(ViewContext.RouteData.Values["id"]?.ToString(), out var currentLoanId))
+	{
+		statementLoanId = currentLoanId;
+	}
+}
+<aside class="borrower-sidebar" id="borrowerSidebar" aria-label="Borrower navigation">
+	<a class="borrower-brand" asp-controller="Dashboard" asp-action="Index">
+		<img src="@Url.Content("~/images/kings-microfinance-logo.jpg")" alt="Kings Microfinance" />
+		<span>Kings Microfinance</span>
+	</a>
+
+	<div class="borrower-sidebar-content">
+		<nav class="borrower-navigation" aria-label="Main menu">
+			<div class="borrower-navigation-label">Main Menu</div>
+			<a asp-controller="Dashboard" asp-action="Index" class="borrower-nav-link @(dashboardActive ? "active" : "")" aria-current="@(dashboardActive ? "page" : null)">
+				<i class="bi bi-grid-1x2" aria-hidden="true"></i><span>Dashboard</span>
+				@if (dashboardActive) { <span class="borrower-nav-badge">Home</span> }
+			</a>
+			<a asp-controller="LoanApplications" asp-action="Index" class="borrower-nav-link @(applicationsActive ? "active" : "")" aria-current="@(applicationsActive ? "page" : null)">
+				<i class="bi bi-file-earmark-text" aria-hidden="true"></i><span>Applications</span>
+			</a>
+			<a asp-controller="AvailableLoans" asp-action="Index" class="borrower-nav-link @(topupsActive ? "active" : "")" aria-current="@(topupsActive ? "page" : null)">
+				<i class="bi bi-cash-coin" aria-hidden="true"></i><span>Available Loans</span>
+			</a>
+			<a asp-controller="Dashboard" asp-action="Index" asp-fragment="repayments" class="borrower-nav-link">
+				<i class="bi bi-calendar2-check" aria-hidden="true"></i><span>Repayment Schedules</span>
+			</a>
+			@if (statementLoanId.HasValue)
+			{
+				<a asp-controller="BorrowerLoan" asp-action="Statement" asp-route-id="@statementLoanId" class="borrower-nav-link @(statementActive ? "active" : "")" aria-current="@(statementActive ? "page" : null)">
+					<i class="bi bi-receipt" aria-hidden="true"></i><span>Statement</span>
+				</a>
+			}
+			else
+			{
+				<a asp-controller="Dashboard" asp-action="Index" asp-fragment="statement" class="borrower-nav-link">
+					<i class="bi bi-receipt" aria-hidden="true"></i><span>Statement</span>
+				</a>
+			}
+		</nav>
+
+		<section class="borrower-help-card" aria-labelledby="borrowerHelpTitle">
+			<div class="borrower-help-icon"><i class="bi bi-question-lg" aria-hidden="true"></i></div>
+			<h2 id="borrowerHelpTitle">Need Help?</h2>
+			<p>Contact our support team for assistance with your loans and applications.</p>
+			<a asp-controller="Home" asp-action="Index" asp-fragment="contact" class="borrower-help-link">
+				<i class="bi bi-chat-dots" aria-hidden="true"></i>Get Support
+			</a>
+		</section>
+	</div>
+</aside>

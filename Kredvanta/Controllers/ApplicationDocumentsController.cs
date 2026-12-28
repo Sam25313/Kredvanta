@@ -143,7 +143,7 @@ public class ApplicationDocumentsController : Controller
     // ---------- Staff: review ----------
 
     [HttpPost("{documentId:guid}/review")]
-    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.VerificationOfficer},{AppRoles.KycOfficer}")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.KycOfficer}")]
     public async Task<IActionResult> Review(Guid applicationId, Guid documentId,
         DocumentReviewStatus outcome, string? reasonCode, string? comments)
     {

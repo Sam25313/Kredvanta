@@ -13,7 +13,7 @@ public class ApplicationWorkflowService : IApplicationWorkflowService
     {
         [S.Draft] = [S.Submitted, S.Cancelled],
         [S.Submitted] = [S.UnderReview, S.Cancelled],
-        [S.UnderReview] = [S.DocumentsRequired, S.Recommended, S.Rejected, S.Cancelled],
+        [S.UnderReview] = [S.DocumentsRequired, S.Recommended, S.Cancelled],
         [S.DocumentsRequired] = [S.Submitted, S.UnderReview, S.Cancelled],
         [S.Recommended] = [S.Approved, S.Rejected, S.UnderReview, S.Cancelled],
         [S.Approved] = [S.OfferIssued, S.Cancelled],
@@ -28,18 +28,16 @@ public class ApplicationWorkflowService : IApplicationWorkflowService
     private static readonly Dictionary<S, string[]> RolesFor = new()
     {
         [S.Submitted] = [AppRoles.Borrower],
-        [S.UnderReview] = [AppRoles.Administrator, AppRoles.LoanOfficer, AppRoles.KycOfficer,
-                                AppRoles.VerificationOfficer],
-        [S.DocumentsRequired] = [AppRoles.Administrator, AppRoles.LoanOfficer, AppRoles.KycOfficer,
-                                AppRoles.VerificationOfficer],
-        [S.Recommended] = [AppRoles.CreditAnalyst],
+        [S.UnderReview] = [AppRoles.Administrator, AppRoles.LoanOfficer],
+        [S.DocumentsRequired] = [AppRoles.Administrator, AppRoles.LoanOfficer],
+        [S.Recommended] = [AppRoles.LoanOfficer],
         [S.Approved] = [AppRoles.CreditManager],
         [S.Rejected] = [AppRoles.CreditManager],
         [S.OfferIssued] = [AppRoles.LoanOfficer],
         [S.AgreementPending] = [AppRoles.Borrower],
         [S.ReadyForDisbursement] = [AppRoles.Borrower],
-        [S.Disbursed] = [AppRoles.Administrator, AppRoles.FinanceOfficer],
-        [S.Cancelled] = [AppRoles.Borrower, AppRoles.LoanOfficer, AppRoles.CreditManager],
+        [S.Disbursed] = [AppRoles.Administrator, AppRoles.DisbursementOfficer],
+        [S.Cancelled] = [AppRoles.Borrower, AppRoles.LoanOfficer],
     };
 
     private static readonly HashSet<S> ReasonRequired =
@@ -90,16 +88,16 @@ public class ApplicationWorkflowService : IApplicationWorkflowService
             if (!owns) return await Denied(app, to, "Not the application owner.");
         }
 
-        // --- separation of duties: the recommender cannot give final approval ---
-        if (to == S.Approved)
+        // --- separation of duties: the recommender cannot decide the application ---
+        if (to is S.Approved or S.Rejected)
         {
-            var recommender = await _db.LoanApplicationStatusHistories
+            var recommender = app.RecommendedByUserId ?? await _db.LoanApplicationStatusHistories
                 .Where(h => h.LoanApplicationId == app.Id && h.NewStatus == S.Recommended)
                 .OrderByDescending(h => h.ChangedAt)
                 .Select(h => h.ChangedByUserId)
                 .FirstOrDefaultAsync(ct);
             if (recommender == actingUserId)
-                return await Denied(app, to, "Recommender cannot give final approval.");
+                return await Denied(app, to, "The person who recommended this application cannot decide it.");
         }
 
         // --- pluggable business guards ---
@@ -114,6 +112,8 @@ public class ApplicationWorkflowService : IApplicationWorkflowService
         app.Status = to;
         if (to == S.UnderReview)
             app.AssignedOfficerId ??= actingUserId;
+        if (to == S.Recommended)
+            app.RecommendedByUserId = actingUserId;
 
         if (to == S.Submitted) app.SubmittedAt = now;
         if (to is S.Approved or S.Rejected) app.DecisionAt = now;

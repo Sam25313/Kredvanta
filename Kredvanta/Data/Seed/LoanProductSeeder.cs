@@ -26,11 +26,11 @@ public static class LoanProductSeeder
                 Category = "Personal",
                 Description = "A personal loan for employees with verifiable employment and a regular salary.",
 
-                // PLACEHOLDER VALUES FOR DEVELOPMENT ONLY.
-                // Replace with approved pricing before any real lending.
+                // Amount limits and fees remain development defaults.
                 MinimumAmount = 5_000m,
                 MaximumAmount = 200_000m,
-                AnnualInterestRate = 12m,
+                InterestRate = 12m,
+                InterestRateBasis = InterestRateBasis.PerMonth,
                 InterestMethod = InterestMethod.ReducingBalance,
                 RepaymentFrequency = RepaymentFrequency.Monthly,
                 MinimumTermPeriods = 3,

@@ -75,7 +75,8 @@
                             <option value="@p.Id"
                                     data-min="@p.MinimumAmount" data-max="@p.MaximumAmount"
                                     data-min-term="@p.MinimumTerm" data-max-term="@p.MaximumTerm"
-                                    data-frequency="@p.Frequency" data-rate="@p.AnnualInterestRate"
+                                    data-frequency="@p.Frequency" data-rate="@p.InterestRate"
+                                    data-rate-basis="@p.InterestRateBasis"
                                     data-interest="@p.InterestMethod">@p.Name</option>
                         }
                     </select>
@@ -261,9 +262,10 @@
             amount.min = o.dataset.min; amount.max = o.dataset.max;
             term.min = o.dataset.minTerm; term.max = o.dataset.maxTerm;
             unit.textContent = "(" + o.dataset.frequency + ")";
+            var rateBasis = o.dataset.rateBasis === "PerMonth" ? "per month" : "per annum";
             info.textContent = "Amount " + money(o.dataset.min) + " to " + money(o.dataset.max) +
                 ", term " + o.dataset.minTerm + " to " + o.dataset.maxTerm + " " + o.dataset.frequency +
-                ", " + o.dataset.rate + "% a year (" + o.dataset.interest + ").";
+                ", " + o.dataset.rate + "% " + rateBasis + " (" + o.dataset.interest + ").";
         });
     })();
 </script>

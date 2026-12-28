@@ -2,6 +2,7 @@
 using Kredvanta.Authorization;
 using Kredvanta.Data;
 using Kredvanta.Services.Audit;
+using Kredvanta.Services.Credit;
 using Kredvanta.Services.Workflow;
 using Kredvanta.ViewModels.Staff;
 using Microsoft.AspNetCore.Authorization;
@@ -17,12 +18,13 @@ public class StaffApplicationsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly IApplicationWorkflowService _workflow;
+    private readonly IApprovalService _approvals;
     private readonly IAuditService _audit;
 
     public StaffApplicationsController(ApplicationDbContext db,
-        IApplicationWorkflowService workflow, IAuditService audit)
+        IApplicationWorkflowService workflow, IApprovalService approvals, IAuditService audit)
     {
-        _db = db; _workflow = workflow; _audit = audit;
+        _db = db; _workflow = workflow; _approvals = approvals; _audit = audit;
     }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -35,6 +37,8 @@ public class StaffApplicationsController : Controller
         var query = _db.LoanApplications.AsNoTracking()
             .Where(a => a.Status != LoanApplicationStatus.Draft);
 
+        if (User.IsInRole(AppRoles.CreditManager))
+            query = query.Where(a => a.Status == LoanApplicationStatus.Recommended);
         if (status.HasValue) query = query.Where(a => a.Status == status.Value);
 
         var items = await query
@@ -70,14 +74,15 @@ public class StaffApplicationsController : Controller
             .Include(a => a.StatusHistory).ThenInclude(h => h.ChangedByUser)
             .FirstOrDefaultAsync(a => a.Id == id);
         if (app is null) return NotFound();
+        if (User.IsInRole(AppRoles.CreditManager) && app.Status != LoanApplicationStatus.Recommended)
+            return NotFound();
 
         await _audit.LogAsync("ApplicationViewedByStaff", "LoanApplication", id.ToString());
 
         var b = app.Borrower;
         var isAdministrator = User.IsInRole(AppRoles.Administrator);
-        var isDocReviewer = isAdministrator || User.IsInRole(AppRoles.VerificationOfficer) || User.IsInRole(AppRoles.KycOfficer);
-        var isIntakeOperator = isAdministrator || User.IsInRole(AppRoles.LoanOfficer)
-                               || User.IsInRole(AppRoles.KycOfficer) || User.IsInRole(AppRoles.VerificationOfficer);
+        var isDocReviewer = isAdministrator || User.IsInRole(AppRoles.KycOfficer);
+        var isIntakeOperator = isAdministrator || User.IsInRole(AppRoles.LoanOfficer);
 
         var model = new StaffApplicationDetails
         {
@@ -105,6 +110,9 @@ public class StaffApplicationsController : Controller
             CanStartReview = isIntakeOperator && app.Status == LoanApplicationStatus.Submitted,
             CanRequestDocuments = isIntakeOperator && app.Status == LoanApplicationStatus.UnderReview,
             CanResumeReview = isIntakeOperator && app.Status == LoanApplicationStatus.DocumentsRequired,
+            CanDecline = User.IsInRole(AppRoles.CreditManager) &&
+                         app.Status == LoanApplicationStatus.Recommended &&
+                         app.RecommendedByUserId != UserId && b.ApplicationUserId != UserId,
 
             Documents = app.Documents
                 .OrderByDescending(d => d.CreatedAt)
@@ -141,6 +149,7 @@ public class StaffApplicationsController : Controller
     // ---------- Workflow actions ----------
 
     [HttpPost("{id:guid}/start-review")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.LoanOfficer}")]
     public async Task<IActionResult> StartReview(Guid id)
     {
         var result = await _workflow.TransitionAsync(id, LoanApplicationStatus.UnderReview, UserId,
@@ -153,6 +162,7 @@ public class StaffApplicationsController : Controller
     }
 
     [HttpPost("{id:guid}/request-documents")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.LoanOfficer}")]
     public async Task<IActionResult> RequestDocuments(Guid id, string? notes)
     {
         var result = await _workflow.TransitionAsync(id, LoanApplicationStatus.DocumentsRequired, UserId, notes);
@@ -162,6 +172,7 @@ public class StaffApplicationsController : Controller
     }
 
     [HttpPost("{id:guid}/resume-review")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.LoanOfficer}")]
     public async Task<IActionResult> ResumeReview(Guid id)
     {
         var result = await _workflow.TransitionAsync(id, LoanApplicationStatus.UnderReview, UserId,
@@ -176,7 +187,7 @@ public class StaffApplicationsController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline(Guid id, string? reason)
     {
-        var result = await _workflow.TransitionAsync(id, LoanApplicationStatus.Rejected, UserId, reason);
+        var result = await _approvals.DecideAsync(id, ApprovalAction.Decline, null, null, reason, UserId);
         TempData[result.Succeeded ? "Success" : "Error"] =
             result.Succeeded ? "The application was declined." : result.Error;
         return RedirectToAction(nameof(Details), new { id });

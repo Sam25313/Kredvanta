@@ -6,12 +6,13 @@ using Kredvanta.Services.Contracts;
 using Kredvanta.Services.Disbursement;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Controllers;
 
-[Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.FinanceOfficer}")]
+[Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.DisbursementOfficer}")]
 [Route("staff/finance")]
 public class StaffFinanceController : Controller
 {
@@ -29,7 +30,10 @@ public class StaffFinanceController : Controller
     {
         var ready = await _db.LoanApplications.AsNoTracking()
             .Where(a => a.Status == LoanApplicationStatus.ReadyForDisbursement &&
-                        _db.LoanOffers.Any(o => o.LoanApplicationId == a.Id && o.Status == OfferStatus.Accepted))
+                        _db.LoanOffers.Any(o => o.LoanApplicationId == a.Id && o.Status == OfferStatus.Accepted) &&
+                        !_db.Loans.Any(l => l.LoanApplicationId == a.Id &&
+                            l.Disbursements.Any(d => d.Method == DisbursementMethod.Mpesa &&
+                                d.Status == DisbursementStatus.Pending)))
             .OrderBy(a => a.UpdatedAt)
             .Select(a => new ReadyRow(a.Id, a.ApplicationNumber,
                 a.Borrower.FirstName + " " + a.Borrower.LastName, a.LoanProduct.ProductName,
@@ -65,6 +69,7 @@ public class StaffFinanceController : Controller
 
     [HttpPost("{id:guid}")]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("sensitive")]
     public async Task<IActionResult> Disburse(Guid id, DisburseRequest request, bool confirm,
         CancellationToken ct)
     {
@@ -130,6 +135,7 @@ public class StaffFinanceController : Controller
             Number = app.ApplicationNumber,
             Borrower = $"{app.Borrower.FirstName} {app.Borrower.LastName}".Trim(),
             Phone = app.Borrower.PhoneNumber,
+            RecipientAccount = app.Borrower.PhoneNumber,
             Offer = offer,
             AmountPaid = offer.Principal - offer.ProcessingFee,
             IdempotencyKey = submitted?.IdempotencyKey ?? Guid.NewGuid().ToString("N")

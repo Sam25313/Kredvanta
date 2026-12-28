@@ -10,7 +10,8 @@ public class CurrentAssessmentView
     public decimal Income { get; set; }
     public decimal Instalment { get; set; }
     public decimal DisposableBefore { get; set; }
-    public string? Flags { get; set; }
+    public Guid? CreditPolicyVersionId { get; set; }
+    public string? Flags { get; set;}
     public string? Notes { get; set; }
     public DateTime AssessedAt { get; set; }
     public bool Stale { get; set; }

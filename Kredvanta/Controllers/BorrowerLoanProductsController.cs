@@ -1,4 +1,5 @@
 ﻿
+using Kredvanta.Authorization;
 using Kredvanta.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kredvanta.Controllers
 {
-    [Authorize(Roles = "Borrower")]
+    [Authorize(Roles = AppRoles.Borrower)]
     public class BorrowerLoanProductsController : Controller
     {
         private readonly ApplicationDbContext _context;

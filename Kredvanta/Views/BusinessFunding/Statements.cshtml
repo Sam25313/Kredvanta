@@ -1,0 +1,67 @@
+@model Kredvanta.ViewModels.Borrower.FinancialStatementInput
+@{
+	ViewData["Title"] = "Financial Statements";
+	Layout = "_BorrowerLayout";
+}
+
+<div class="container py-4">
+	<a asp-controller="Dashboard" asp-action="Index" class="text-decoration-none">&larr; Borrower dashboard</a>
+	<h1 class="h2 fw-bold mt-3">Financial Statements</h1>
+	<p class="text-muted">Enter current assets, liabilities, income and expenses. Review a live summary before choosing to pay for the final reports.</p>
+	<div class="alert alert-info">The balance sheet calculates equity as the balancing figure so Assets = Liabilities + Equity. These user-prepared statements are estimates, not audited financial advice. Payment is required before downloading the final PDF or Excel reports.</div>
+
+	<form asp-action="CreateStatementPreview" method="post" class="card border-0 shadow-sm" id="statementForm">
+		<div class="card-body p-4">
+			<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+			<div class="row g-3 mb-4">
+				<div class="col-md-6"><label asp-for="BusinessName" class="form-label"></label><input asp-for="BusinessName" class="form-control" required /><span asp-validation-for="BusinessName" class="text-danger"></span></div>
+				<div class="col-md-6"><label asp-for="MpesaPhoneNumber" class="form-label"></label><input asp-for="MpesaPhoneNumber" class="form-control" autocomplete="tel" placeholder="0712345678" required /><span asp-validation-for="MpesaPhoneNumber" class="text-danger"></span><div class="form-text">Used only if you choose to pay for the final reports.</div></div>
+			</div>
+
+			@foreach (var group in new[] { (Name: "Assets", Title: "Assets", Model: Model.Assets), (Name: "Liabilities", Title: "Liabilities", Model: Model.Liabilities), (Name: "Income", Title: "Income", Model: Model.Income), (Name: "Expenses", Title: "Expenses / expenditure", Model: Model.Expenses) })
+			{
+				<div class="mb-4" data-section="@group.Name" role="region" aria-label="@group.Title">
+					<div class="d-flex justify-content-between align-items-center mb-2">
+						<h2 class="h5 fw-bold mb-0">@group.Title <span class="text-muted small">(KSh)</span></h2>
+						<button class="btn btn-sm btn-outline-primary" type="button" data-add="@group.Name">Add entry</button>
+					</div>
+					<div class="table-responsive">
+						<table class="table align-middle mb-2"><thead><tr><th>Description</th><th style="width: 240px">Amount (KSh)</th><th style="width: 90px"><span class="visually-hidden">Actions</span></th></tr></thead>
+							<tbody data-rows="@group.Name">
+								@for (var index = 0; index < group.Model.Count; index++)
+								{
+									<tr>
+										<td><input name="@($"{group.Name}[{index}].Description")" value="@group.Model[index].Description" data-field="Description" maxlength="120" class="form-control" placeholder="Description" required /></td>
+										<td><input name="@($"{group.Name}[{index}].Amount")" value="@group.Model[index].Amount" data-field="Amount" type="number" min="0" max="9999999999999999.99" step="0.01" class="form-control" data-amount required /></td>
+										<td><button type="button" class="btn btn-sm btn-outline-danger" data-remove aria-label="Remove entry">Remove</button></td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			}
+
+			<div class="card bg-light border-0 mb-4" aria-live="polite">
+				<div class="card-body">
+					<h2 class="h5 fw-bold">Live preview</h2>
+					<div class="row g-3">
+						<div class="col-6 col-lg-3"><span class="text-muted d-block">Total assets</span><strong>KSh <span id="totalAssets">0.00</span></strong></div>
+						<div class="col-6 col-lg-3"><span class="text-muted d-block">Total liabilities</span><strong>KSh <span id="totalLiabilities">0.00</span></strong></div>
+						<div class="col-6 col-lg-3"><span class="text-muted d-block">Net assets / equity</span><strong>KSh <span id="equity">0.00</span></strong></div>
+						<div class="col-6 col-lg-3"><span class="text-muted d-block">Total income</span><strong>KSh <span id="totalIncome">0.00</span></strong></div>
+						<div class="col-6 col-lg-3"><span class="text-muted d-block">Total expenditure</span><strong>KSh <span id="totalExpenses">0.00</span></strong></div>
+						<div class="col-6 col-lg-3"><span class="text-muted d-block">Net profit / (loss)</span><strong>KSh <span id="netProfit">0.00</span></strong></div>
+					</div>
+				</div>
+			</div>
+			<button type="submit" class="btn btn-success btn-lg">Review statement summary</button>
+		</div>
+	</form>
+</div>
+
+<template id="financialLineTemplate"><tr><td><input data-field="Description" maxlength="120" class="form-control" placeholder="Description" required /></td><td><input data-field="Amount" type="number" min="0" max="9999999999999999.99" step="0.01" value="0" class="form-control" data-amount required /></td><td><button type="button" class="btn btn-sm btn-outline-danger" data-remove aria-label="Remove entry">Remove</button></td></tr></template>
+@section Scripts {
+	<partial name="_ValidationScriptsPartial" />
+	<script src="~/js/financial-statements.js" asp-append-version="true"></script>
+}

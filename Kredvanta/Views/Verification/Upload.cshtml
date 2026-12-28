@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Upload Verification Document";
-    Layout = "_Layout";
+    Layout = "_BorrowerLayout";
 
     var documentTypes = ViewBag.DocumentTypes as IEnumerable<string>
         ?? Enumerable.Empty<string>();
