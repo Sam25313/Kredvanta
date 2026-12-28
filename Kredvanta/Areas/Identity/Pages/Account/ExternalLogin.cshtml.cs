@@ -45,11 +45,14 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                 "Google",
                 StringComparison.OrdinalIgnoreCase))
             {
+                _logger.LogWarning(
+                    "Unsupported external sign-in provider {Provider} was requested.",
+                    provider);
                 ErrorMessage = "This sign-in provider is not supported.";
                 return RedirectToPage("./Login");
             }
 
-            returnUrl ??= Url.Content("~/");
+            returnUrl = GetSafeReturnUrl(returnUrl);
 
             var redirectUrl = Url.Page(
                 "./ExternalLogin",
@@ -69,10 +72,12 @@ namespace Kredvanta.Areas.Identity.Pages.Account
             string? returnUrl = null,
             string? remoteError = null)
         {
-            returnUrl ??= Url.Content("~/");
+            returnUrl = GetSafeReturnUrl(returnUrl);
 
             if (!string.IsNullOrEmpty(remoteError))
             {
+                _logger.LogWarning(
+                    "Google authentication callback returned a remote error.");
                 ErrorMessage =
                     "Google sign-in was unsuccessful. Please try again.";
 
@@ -86,6 +91,8 @@ namespace Kredvanta.Areas.Identity.Pages.Account
 
             if (externalInfo == null)
             {
+                _logger.LogWarning(
+                    "Google authentication callback did not contain external login information.");
                 ErrorMessage =
                     "Unable to retrieve your Google account information. Please try again.";
 
@@ -103,9 +110,14 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                 await HttpContext.SignOutAsync(
                     IdentityConstants.ExternalScheme);
 
+                _logger.LogWarning(
+                    "External authentication returned unsupported provider {Provider}.",
+                    externalInfo.LoginProvider);
                 ErrorMessage = "Unsupported sign-in provider.";
 
-                return RedirectToPage("./Login");
+                return RedirectToPage(
+                    "./Login",
+                    new { ReturnUrl = returnUrl });
             }
 
             // Find an existing Kredvanta account linked to this Google login.
@@ -123,7 +135,9 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                 ErrorMessage =
                     "This Google account is not linked to an existing Kredvanta account. Sign in using your registered email and password first.";
 
-                return RedirectToPage("./Login");
+                return RedirectToPage(
+                    "./Login",
+                    new { ReturnUrl = returnUrl });
             }
 
             // Prevent inactive accounts from signing in.
@@ -139,15 +153,17 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                     "Inactive user {UserId} attempted Google sign-in.",
                     user.Id);
 
-                return RedirectToPage("./Login");
+                return RedirectToPage(
+                    "./Login",
+                    new { ReturnUrl = returnUrl });
             }
 
-            // Authenticate the existing linked account.
+            // Authenticate the existing linked account and preserve its 2FA policy.
             var result = await _signInManager.ExternalLoginSignInAsync(
                 externalInfo.LoginProvider,
                 externalInfo.ProviderKey,
                 isPersistent: false,
-                bypassTwoFactor: true);
+                bypassTwoFactor: false);
 
             await HttpContext.SignOutAsync(
                 IdentityConstants.ExternalScheme);
@@ -159,6 +175,17 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                     user.Id);
 
                 return LocalRedirect(returnUrl);
+            }
+
+            if (result.RequiresTwoFactor)
+            {
+                return RedirectToPage(
+                    "./LoginWith2fa",
+                    new
+                    {
+                        ReturnUrl = returnUrl,
+                        RememberMe = false
+                    });
             }
 
             if (result.IsLockedOut)
@@ -176,6 +203,13 @@ namespace Kredvanta.Areas.Identity.Pages.Account
             return RedirectToPage(
                 "./Login",
                 new { ReturnUrl = returnUrl });
+        }
+
+        private string GetSafeReturnUrl(string? returnUrl)
+        {
+            return Url.IsLocalUrl(returnUrl)
+                ? returnUrl!
+                : Url.Content("~/go") ?? "/go";
         }
     }
 }

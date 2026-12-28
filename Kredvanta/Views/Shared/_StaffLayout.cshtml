@@ -80,8 +80,7 @@
                     </a>
                 </li>
 
-                @if (In(AppRoles.LoanOfficer, AppRoles.KycOfficer, AppRoles.VerificationOfficer,
-                        AppRoles.CreditAnalyst, AppRoles.CreditManager, AppRoles.FinanceOfficer, AppRoles.Auditor))
+                @if (In(AppRoles.LoanOfficer, AppRoles.KycOfficer, AppRoles.CreditManager, AppRoles.Auditor))
                 {
                     <li>
                         <a class="nav-link @Active("StaffApplications")" asp-controller="StaffApplications" asp-action="Index">
@@ -90,7 +89,7 @@
                     </li>
                 }
 
-                @if (In(AppRoles.KycOfficer, AppRoles.VerificationOfficer, AppRoles.LoanOfficer, AppRoles.CreditAnalyst))
+                @if (In(AppRoles.KycOfficer))
                 {
                     <li>
                         <a class="nav-link @Active("StaffVerification")" asp-controller="StaffVerification" asp-action="Index">
@@ -99,7 +98,7 @@
                     </li>
                 }
 
-                @if (In(AppRoles.CreditAnalyst))
+                @if (In(AppRoles.LoanOfficer))
                 {
                     <li>
                         <a class="nav-link" asp-controller="StaffApplications" asp-action="Index"
@@ -118,11 +117,20 @@
                     </li>
                 }
 
-                @if (In(AppRoles.FinanceOfficer))
+                @if (In(AppRoles.DisbursementOfficer))
                 {
                     <li>
                         <a class="nav-link @Active("StaffFinance")" asp-controller="StaffFinance" asp-action="Index">
-                            <i class="bi bi-cash-stack me-2"></i>Disbursements
+                            <i class="bi bi-bank me-2"></i>Disbursements
+                        </a>
+                    </li>
+                }
+
+                @if (In(AppRoles.FinanceOfficer, AppRoles.Auditor))
+                {
+                    <li>
+                        <a class="nav-link @Active("StaffRepayments")" asp-controller="StaffRepayments" asp-action="Index">
+                            <i class="bi bi-cash-stack me-2"></i>@(User.IsInRole(AppRoles.Auditor) ? "Loans" : "Repayments")
                         </a>
                     </li>
                 }
@@ -134,17 +142,12 @@
                             <i class="bi bi-check2-square me-2"></i>Decisions
                         </a>
                     </li>
-                    <li>
-                        <a class="nav-link @Active("CreditPolicyManagement")" asp-controller="CreditPolicyManagement" asp-action="Index">
-                            <i class="bi bi-sliders me-2"></i>Credit policy settings
-                        </a>
-                    </li>
                 }
 
                 @if (In(AppRoles.Auditor))
                 {
                     <li>
-                        <a class="nav-link @Active("AuditLog")" asp-controller="AuditLog" asp-action="Index">
+                        <a class="nav-link @Active("AuditLog")" asp-route="AuditLogIndex">
                             <i class="bi bi-journal-text me-2"></i>Audit log
                         </a>
                     </li>

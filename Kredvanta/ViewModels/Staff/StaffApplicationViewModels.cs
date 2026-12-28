@@ -39,6 +39,7 @@ public class StaffApplicationDetails
     public bool CanStartReview { get; set; }
     public bool CanRequestDocuments { get; set; }
     public bool CanResumeReview { get; set; }
+    public bool CanDecline { get; set; }
 
     public List<StaffDocumentItem> Documents { get; set; } = new();
     public List<StaffHistoryItem> History { get; set; } = new();

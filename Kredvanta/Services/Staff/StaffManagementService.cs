@@ -42,17 +42,25 @@ public class StaffManagementService : IStaffManagementService
 
     public async Task<List<StaffListItem>> ListAsync(CancellationToken ct = default)
     {
-        var rows = await (from ur in _db.UserRoles
-                          join r in _db.Roles on ur.RoleId equals r.Id
-                          join u in _db.Users on ur.UserId equals u.Id
-                          where r.Name != AppRoles.Borrower
-                          select new { u.Id, u.Email, u.FirstName, u.LastName, u.IsActive, Role = r.Name })
-                         .AsNoTracking().ToListAsync(ct);
+        var users = await _db.Users.AsNoTracking()
+            .Where(user => !_db.UserRoles.Any(userRole => userRole.UserId == user.Id &&
+                _db.Roles.Any(role => role.Id == userRole.RoleId && role.Name == AppRoles.Borrower)))
+            .Select(user => new { user.Id, user.Email, user.FirstName, user.LastName, user.IsActive })
+            .ToListAsync(ct);
 
-        return rows.GroupBy(x => new { x.Id, x.Email, x.FirstName, x.LastName, x.IsActive })
-            .Select(g => new StaffListItem(g.Key.Id, $"{g.Key.FirstName} {g.Key.LastName}".Trim(),
-                g.Key.Email ?? "", g.Select(x => x.Role!).OrderBy(x => x).ToList(), g.Key.IsActive))
-            .OrderBy(x => x.Name).ToList();
+        var roleRows = await (from userRole in _db.UserRoles
+                              join role in _db.Roles on userRole.RoleId equals role.Id
+                              where role.Name != AppRoles.Borrower
+                              select new { userRole.UserId, Role = role.Name })
+            .AsNoTracking().ToListAsync(ct);
+        var rolesByUser = roleRows.GroupBy(row => row.UserId)
+            .ToDictionary(group => group.Key, group => (IReadOnlyList<string>)group
+                .Select(row => row.Role!).OrderBy(role => role).ToArray());
+
+        return users.Select(user => new StaffListItem(user.Id,
+                $"{user.FirstName} {user.LastName}".Trim(), user.Email ?? "",
+                rolesByUser.GetValueOrDefault(user.Id) ?? Array.Empty<string>(), user.IsActive))
+            .OrderBy(user => user.Name).ToList();
     }
 
     public async Task<StaffListItem?> GetAsync(string userId, CancellationToken ct = default)
@@ -75,6 +83,7 @@ public class StaffManagementService : IStaffManagementService
             Email = email,
             EmailConfirmed = true,
             IsActive = true,
+            MustChangePassword = true,
             FirstName = firstName.Trim(),
             LastName = lastName.Trim(),
             LockoutEnabled = true
@@ -111,12 +120,24 @@ public class StaffManagementService : IStaffManagementService
         var target = StaffPresets.RolesFor(presetKeys);
         var error = StaffRolePolicy.Validate(target);
         if (error is not null) return StaffResult.Fail(error);
+        if (current.Contains(AppRoles.Auditor) && target.Any(role => role != AppRoles.Auditor))
+            return StaffResult.Fail("An Auditor account cannot be assigned another role. Use a separate account.");
+        if (target.Contains(AppRoles.Auditor) && current.Any(role => role != AppRoles.Auditor))
+            return StaffResult.Fail("Auditor cannot be assigned while this account has another role. Use a separate account.");
 
-        var toRemove = current.Where(r => AppRoles.CaseReaders.Contains(r) && !target.Contains(r)).ToList();
+        var retainedRoles = current.Where(role => role == AppRoles.Borrower || !AppRoles.All.Contains(role)).ToArray();
+        error = StaffRolePolicy.Validate(retainedRoles.Concat(target).Distinct().ToArray());
+        if (error is not null) return StaffResult.Fail(error);
+
+        var toRemove = current.Where(r => AppRoles.All.Contains(r) && r != AppRoles.Borrower && !target.Contains(r)).ToList();
         var toAdd = target.Where(r => !current.Contains(r)).ToList();
 
         if (toAdd.Count > 0)
         {
+            user.MustChangePassword = true;
+            var update = await _users.UpdateAsync(user);
+            if (!update.Succeeded) return StaffResult.Fail(Join(update));
+
             var r = await _users.AddToRolesAsync(user, toAdd);
             if (!r.Succeeded) return StaffResult.Fail(Join(r));
         }

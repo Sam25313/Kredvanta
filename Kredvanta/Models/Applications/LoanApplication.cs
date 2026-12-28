@@ -20,11 +20,16 @@ public class LoanApplication : BaseEntity
 
     public decimal RequestedAmount { get; set; }
     public int RequestedTermPeriods { get; set; }
+    public decimal InterestRateSnapshot { get; set; }
+    public InterestRateBasis InterestRateBasisSnapshot { get; set; }
+    public InterestMethod InterestMethodSnapshot { get; set; }
     public string LoanPurpose { get; set; } = string.Empty;
     public LoanApplicationStatus Status { get; set; } = LoanApplicationStatus.Draft;
 
     public string? AssignedOfficerId { get; set; }
     public ApplicationUser? AssignedOfficer { get; set; }
+
+    public string? RecommendedByUserId { get; set; }
 
     public DateTime? SubmittedAt { get; set; }
     public DateTime? DecisionAt { get; set; }

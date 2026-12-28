@@ -3,7 +3,7 @@
 
 @{
     ViewData["Title"] = Model.ProductName + " - Loan Details";
-    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_Layout";
 
     var activeDocuments = Model.RequiredDocuments?
         .Where(d => d.IsActive)
@@ -58,10 +58,10 @@
 
                     <div class="mt-3">
                         <span class="text-muted small d-block">
-                            Annual Interest Rate
+                            Interest Rate
                         </span>
                         <h2 class="fw-bold text-primary mb-0">
-                            @Model.AnnualInterestRate.ToString("N2")%
+                            @Model.InterestRate.ToString("0.####")% @Model.InterestRateBasis.ToString().Replace("Per", "per ").ToLowerInvariant()
                         </h2>
                     </div>
                 </div>
@@ -294,7 +294,7 @@
 
     </div>
 
-    @if (User.IsInRole("Borrower"))
+    @if (User.IsInRole(AppRoles.Borrower))
     {
         <div class="card border-0 shadow-sm rounded-4 mt-4">
             <div class="card-body p-4">

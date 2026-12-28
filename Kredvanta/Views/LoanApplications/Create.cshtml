@@ -2,7 +2,7 @@
 
 @{
     ViewData["Title"] = "Apply for a Loan";
-    Layout = "_Layout";
+    Layout = "_BorrowerLayout";
 }
 
 <div class="container py-4">
@@ -74,7 +74,8 @@
                                     <option value="@product.Id"
                                             data-min="@product.MinimumAmount"
                                             data-max="@product.MaximumAmount"
-                                            data-rate="@product.AnnualInterestRate"
+                                            data-rate="@product.InterestRate"
+                                            data-rate-basis="@product.InterestRateBasis"
                                             data-min-term="@product.MinimumTermPeriods"
                                             data-max-term="@product.MaximumTermPeriods"
                                             data-frequency="@product.RepaymentFrequency"
@@ -127,7 +128,7 @@
                                 </div>
 
                                 <div class="col-sm-6">
-                                    <small class="text-muted d-block">Annual Interest Rate</small>
+                                    <small class="text-muted d-block">Interest Rate</small>
                                     <strong id="interestRate">0%</strong>
                                 </div>
 
@@ -356,14 +357,14 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            var productSelect = document.getElementById("loanProductSelect") as HTMLSelectElement | null;
+            var productSelect = document.getElementById("loanProductSelect");
             var productInformation = document.getElementById("productInformation");
-            var requestedAmount = document.getElementById("requestedAmount") as HTMLInputElement | null;
-            var requestedTerm = document.getElementById("requestedTerm") as HTMLInputElement | null;
+            var requestedAmount = document.getElementById("requestedAmount");
+            var requestedTerm = document.getElementById("requestedTerm");
             var amountHelp = document.getElementById("amountHelp");
             var termHelp = document.getElementById("termHelp");
             var termUnit = document.getElementById("termUnit");
-            var loanPurpose = document.getElementById("loanPurpose") as HTMLTextAreaElement | null;
+            var loanPurpose = document.getElementById("loanPurpose");
             var purposeCount = document.getElementById("purposeCount");
 
             if (!productSelect || !productInformation || !requestedAmount || !requestedTerm ||
@@ -416,7 +417,9 @@
                     selectedOption.dataset.description || "No product description is available.");
                 setText("minimumAmount", formatCurrency(minAmount));
                 setText("maximumAmount", formatCurrency(maxAmount));
-                setText("interestRate", (selectedOption.dataset.rate || "0") + "%");
+                var rate = Number(selectedOption.dataset.rate || "0").toLocaleString("en-KE", { maximumFractionDigits: 4 });
+                var rateBasis = selectedOption.dataset.rateBasis === "PerMonth" ? "per month" : "per annum";
+                setText("interestRate", rate + "% " + rateBasis);
                 setText("interestMethod", selectedOption.dataset.interest || "");
                 setText("repaymentFrequency", frequency);
                 setText("termRange", minTerm + " - " + maxTerm + " " + frequency);

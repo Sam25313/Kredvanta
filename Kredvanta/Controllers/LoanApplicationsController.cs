@@ -93,7 +93,10 @@ namespace Kredvanta.Controllers
         // ---------- Create (GET) ----------
 
         [HttpGet]
-        public async Task<IActionResult> Create(Guid? loanProductId)
+        public async Task<IActionResult> Create(
+            Guid? loanProductId,
+            decimal? requestedAmount,
+            int? requestedTermPeriods)
         {
             var borrower = await GetCurrentBorrowerAsync();
             if (borrower == null) return RedirectToAction("Step1", "Profile");
@@ -119,6 +122,16 @@ namespace Kredvanta.Controllers
                     return RedirectToAction("Index", "LoanProducts");
                 }
                 model.LoanProductId = selected.Id;
+            }
+
+            if (requestedAmount.HasValue && requestedAmount.Value > 0)
+            {
+                model.RequestedAmount = requestedAmount.Value;
+            }
+
+            if (requestedTermPeriods.HasValue && requestedTermPeriods.Value > 0)
+            {
+                model.RequestedTermPeriods = requestedTermPeriods.Value;
             }
 
             return View(model);
@@ -189,6 +202,9 @@ namespace Kredvanta.Controllers
                 LoanProductId = product!.Id,
                 RequestedAmount = model.RequestedAmount,
                 RequestedTermPeriods = model.RequestedTermPeriods,
+                InterestRateSnapshot = product.InterestRate,
+                InterestRateBasisSnapshot = product.InterestRateBasis,
+                InterestMethodSnapshot = product.InterestMethod,
                 LoanPurpose = model.LoanPurpose.Trim(),
                 Status = LoanApplicationStatus.Draft
             };
@@ -423,7 +439,8 @@ namespace Kredvanta.Controllers
                     Description = p.Description,
                     MinimumAmount = p.MinimumAmount,
                     MaximumAmount = p.MaximumAmount,
-                    AnnualInterestRate = p.AnnualInterestRate,
+                    InterestRate = p.InterestRate,
+                    InterestRateBasis = p.InterestRateBasis.ToString(),
                     MinimumTermPeriods = p.MinimumTermPeriods,
                     MaximumTermPeriods = p.MaximumTermPeriods,
                     RepaymentFrequency = p.RepaymentFrequency.ToString(),

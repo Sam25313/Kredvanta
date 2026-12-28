@@ -137,7 +137,7 @@ public class DocumentService : IDocumentService
         doc.ReviewedAt = DateTime.UtcNow;
 
         _audit.Record("DocumentReviewed", nameof(LoanApplicationDocument), doc.Id.ToString(), null,
-            new { From = previous.ToString(), To = outcome.ToString(), Reason = doc.RejectionReasonCode });
+            new { ApplicationId = doc.LoanApplicationId, From = previous.ToString(), To = outcome.ToString(), Reason = doc.RejectionReasonCode });
 
         await _db.SaveChangesAsync(ct);
         return DocumentResult.Ok(doc.Id);

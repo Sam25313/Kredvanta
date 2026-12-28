@@ -1,4 +1,5 @@
 ﻿
+using Kredvanta.Authorization;
 using Kredvanta.Data;
 using Kredvanta.Models.Identity;
 using Kredvanta.Models.Products;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kredvanta.Controllers
 {
-    [Authorize(Roles = "Borrower")]
+    [Authorize(Roles = AppRoles.Borrower)]
     public class AvailableLoansController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -26,14 +27,25 @@ namespace Kredvanta.Controllers
         // GET: /AvailableLoans
         // Display all active loan products.
         [HttpGet]
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? q)
         {
             if (!await HasBorrowerProfileAsync())
                 return RedirectToAction("Step1", "Profile");
 
-            var products = await _context.LoanProducts
+            var productsQuery = _context.LoanProducts
                 .AsNoTracking()
-                .Where(p => p.IsActive)
+                .Where(p => p.IsActive);
+
+            if (!string.IsNullOrWhiteSpace(q))
+            {
+                var term = q.Trim();
+                productsQuery = productsQuery.Where(p =>
+                    p.ProductName.Contains(term) ||
+                    p.ProductCode.Contains(term) ||
+                    p.Category.Contains(term));
+            }
+
+            var products = await productsQuery
                 .OrderBy(p => p.ProductName)
                 .ToListAsync();
 

@@ -51,5 +51,7 @@ namespace Kredvanta.Models.Repayments
 
         public ICollection<RepaymentAllocation> Allocations { get; set; }
             = new List<RepaymentAllocation>();
+
+        public RepaymentReversal? Reversal { get; set; }
     }
 }

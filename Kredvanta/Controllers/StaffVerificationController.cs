@@ -11,14 +11,13 @@ using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Controllers;
 
-[Authorize(Policy = "CaseReader")]
+[Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.KycOfficer}")]
 [Route("staff/verification")]
 public class StaffVerificationController : Controller
 {
     private static readonly LoanApplicationStatus[] Open =
     {
-        LoanApplicationStatus.Submitted, LoanApplicationStatus.UnderReview,
-        LoanApplicationStatus.DocumentsRequired
+        LoanApplicationStatus.UnderReview, LoanApplicationStatus.DocumentsRequired
     };
 
     private readonly ApplicationDbContext _db;
@@ -105,7 +104,7 @@ public class StaffVerificationController : Controller
             StartDate = b.EmploymentStartDate,
             NetSalary = b.NetMonthlySalary,
             CanDoKyc = open && (User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.KycOfficer)) && b.ApplicationUserId != UserId,
-            CanDoEmployment = open && (User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.VerificationOfficer)) && b.ApplicationUserId != UserId,
+            CanDoEmployment = open && (User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.KycOfficer)) && b.ApplicationUserId != UserId,
             Kyc = kyc.Select(r => (r.ReviewedAt, r.Outcome.ToString(), r.By, r.Notes)).ToList(),
             Attempts = attempts.Select(v => (v.AttemptedAt, v.Outcome.ToString(), v.Channel.ToString(),
                 v.ContactedParty, v.ContactIndependentlySourced, v.By, v.Notes)).ToList()
@@ -126,7 +125,7 @@ public class StaffVerificationController : Controller
     }
 
     [HttpPost("{applicationId:guid}/employment")]
-    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.VerificationOfficer}")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.KycOfficer}")]
     public async Task<IActionResult> Employment(Guid applicationId, EmploymentVerificationInput input)
     {
         var r = await _verification.RecordEmploymentAsync(applicationId, input, UserId);

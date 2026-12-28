@@ -1,11 +1,14 @@
-﻿@using static Kredvanta.Models.Enums.LendingEnums
+﻿@using Kredvanta.Authorization
+@using static Kredvanta.Models.Enums.LendingEnums
 @model List<Kredvanta.Controllers.StaffRepaymentsController.LoanRow>
 @{
-    ViewData["Title"] = "Repayments";
+    var isAuditor = User.IsInRole(AppRoles.Auditor);
+    ViewData["Title"] = isAuditor ? "Loans" : "Repayments";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
 }
 
-<h2 class="fw-bold mb-1">Repayments</h2>
-<p class="text-muted">Record payments received and follow up overdue loans. Overdue loans are listed first.</p>
+<h2 class="fw-bold mb-1">@(isAuditor ? "Loans" : "Repayments")</h2>
+<p class="text-muted">@(isAuditor ? "Read-only loan and repayment records." : "Record payments received and follow up overdue loans. Overdue loans are listed first.")</p>
 
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-5"><input name="q" value="@ViewBag.Q" class="form-control" placeholder="Loan number, borrower number, name or phone" /></div>

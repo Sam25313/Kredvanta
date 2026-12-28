@@ -18,8 +18,8 @@ namespace Kredvanta.Controllers
         // Roles whose absence would stall a stage of the lending process.
         private static readonly string[] CoverageRoles =
         {
-            AppRoles.LoanOfficer, AppRoles.KycOfficer, AppRoles.VerificationOfficer,
-            AppRoles.CreditAnalyst, AppRoles.CreditManager
+            AppRoles.LoanOfficer, AppRoles.KycOfficer, AppRoles.CreditManager,
+            AppRoles.FinanceOfficer, AppRoles.DisbursementOfficer
         };
 
         private readonly ApplicationDbContext _context;

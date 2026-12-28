@@ -1,0 +1,143 @@
+@model Kredvanta.ViewModels.LoanCalculatorViewModel
+@using System.Globalization
+@{
+	ViewData["Title"] = "Loan Calculator";
+	Layout = "_Layout";
+}
+
+<div class="loan-calculator-page">
+	<header class="calculator-header">
+		<div class="calculator-heading">
+			<div class="calculator-title-icon" aria-hidden="true"><i class="bi bi-calculator"></i></div>
+			<div>
+				<h1>Loan Calculator</h1>
+				<p>Calculate your monthly repayments and see the full amortization schedule</p>
+			</div>
+		</div>
+		@if (User.Identity?.IsAuthenticated == true)
+		{
+			<a class="calculator-dashboard-link" asp-controller="Dashboard" asp-action="Index">
+				<i class="bi bi-grid-3x3-gap-fill" aria-hidden="true"></i>
+				Go to Dashboard
+			</a>
+		}
+		else
+		{
+			<a class="calculator-dashboard-link" asp-area="Identity" asp-page="/Account/Login" asp-route-returnUrl="/loan-calculator">
+				<i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>
+				Sign in
+			</a>
+		}
+	</header>
+
+	<div class="calculator-columns">
+		<section class="calculator-card calculator-form-card" aria-labelledby="loan-details-heading">
+			<h2 id="loan-details-heading" class="calculator-section-title"><i class="bi bi-sliders2-vertical" aria-hidden="true"></i>Loan Details</h2>
+			<form id="loanCalculatorForm" asp-controller="LoanCalculator" asp-action="Calculate" method="post" novalidate>
+				@Html.AntiForgeryToken()
+				<div class="calculator-field">
+					<label for="productId"><i class="bi bi-box-seam" aria-hidden="true"></i>Loan Product</label>
+					<select id="productId" name="productId" aria-describedby="productError" required>
+						<option value="">Select a loan product...</option>
+						@foreach (var product in Model.Products)
+						{
+							<option value="@product.Id"
+									data-rate="@product.InterestRate.ToString(CultureInfo.InvariantCulture)"
+									data-rate-basis="@product.InterestRateBasis"
+									data-method="@product.InterestMethod"
+									data-min-amount="@product.MinimumAmount.ToString(CultureInfo.InvariantCulture)"
+									data-max-amount="@product.MaximumAmount.ToString(CultureInfo.InvariantCulture)"
+									data-min-term="@product.MinimumTermPeriods"
+									data-max-term="@product.MaximumTermPeriods">
+								@product.ProductName
+							</option>
+						}
+					</select>
+					<span id="productError" class="calculator-error" aria-live="polite"></span>
+					<p id="productHelp" class="calculator-field-help" hidden></p>
+					@if (Model.Products.Count == 0)
+					{
+						<span class="calculator-field-help">No monthly repayment products are currently available.</span>
+					}
+				</div>
+
+				<div class="calculator-field">
+					<label for="loanAmount"><i class="bi bi-cash-coin" aria-hidden="true"></i>Loan Amount (KSh)</label>
+					<input id="loanAmount" name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 100,000" aria-describedby="amountError" required />
+					<span id="amountError" class="calculator-error" aria-live="polite"></span>
+				</div>
+
+				<div class="calculator-field">
+					<label for="termMonths"><i class="bi bi-calendar3" aria-hidden="true"></i>Repayment Period (Months)</label>
+					<input id="termMonths" name="termMonths" type="number" inputmode="numeric" min="1" step="1" placeholder="e.g. 2" aria-describedby="termError" required />
+					<span id="termError" class="calculator-error" aria-live="polite"></span>
+				</div>
+
+				<button id="calculateLoan" type="submit" class="calculator-submit">
+					<i class="bi bi-calculator" aria-hidden="true"></i>
+					<span>Calculate Loan</span>
+				</button>
+				<p id="calculatorError" class="calculator-error calculator-form-error" role="alert"></p>
+			</form>
+		</section>
+
+		<section class="calculator-card calculator-results-card" aria-labelledby="calculation-results-heading">
+			<h2 id="calculation-results-heading" class="calculator-section-title"><i class="bi bi-clipboard2-data" aria-hidden="true"></i>Calculation Results</h2>
+			<div id="calculatorEmptyState" class="calculator-empty-state" role="status">
+				<strong>No Calculation Yet</strong>
+				<p>Fill in the loan details and click "Calculate Loan" to see your results</p>
+			</div>
+			<div id="calculatorResultList" class="calculator-result-list" aria-live="polite" aria-atomic="true" hidden>
+				<article class="calculator-result-tile">
+					<div class="calculator-result-label"><i class="bi bi-cash-stack" aria-hidden="true"></i><span>Loan Amount</span></div>
+					<output id="resultLoanAmount" class="calculator-result-value">—</output>
+				</article>
+				<article class="calculator-result-tile">
+					<div class="calculator-result-label"><i class="bi bi-percent" aria-hidden="true"></i><span>Interest Rate</span></div>
+					<output id="resultRate" class="calculator-result-value">—</output>
+				</article>
+				<article class="calculator-result-tile">
+					<div class="calculator-result-label"><i class="bi bi-calendar2-week" aria-hidden="true"></i><span>Repayment Period</span></div>
+					<output id="resultTerm" class="calculator-result-value">—</output>
+				</article>
+				<article class="calculator-result-tile">
+					<div class="calculator-result-label"><i class="bi bi-calendar-check" aria-hidden="true"></i><span>Monthly Repayment</span></div>
+					<output id="resultMonthly" class="calculator-result-value">—</output>
+				</article>
+				<article class="calculator-result-tile calculator-result-total">
+					<div class="calculator-result-label"><i class="bi bi-wallet2" aria-hidden="true"></i><span>Total Amount Payable</span></div>
+					<output id="resultTotal" class="calculator-result-value">—</output>
+				</article>
+			</div>
+			<p id="calculatorEstimateNote" class="calculator-estimate-note" hidden>Estimate only. Final terms are confirmed in your loan offer.</p>
+		</section>
+	</div>
+
+	<section id="scheduleCard" class="calculator-card calculator-schedule-card" aria-labelledby="schedule-heading" hidden>
+		<div class="calculator-schedule-header">
+			<div>
+				<h2 id="schedule-heading" class="calculator-section-title"><i class="bi bi-table" aria-hidden="true"></i>Amortization Schedule</h2>
+				<p id="scheduleDescription" class="calculator-schedule-description mb-0"></p>
+			</div>
+			<div class="calculator-schedule-actions">
+				<button id="downloadCsv" type="button" class="calculator-secondary-button"><i class="bi bi-download" aria-hidden="true"></i>Download CSV</button>
+				<a id="applyForLoan" class="calculator-apply-button" asp-controller="LoanApplications" asp-action="Create"><i class="bi bi-arrow-right-circle" aria-hidden="true"></i>Apply for this loan</a>
+			</div>
+		</div>
+		<div class="calculator-table-wrap">
+			<table class="calculator-table">
+				<thead><tr><th>Month</th><th>Opening Balance</th><th>Interest</th><th>Principal</th><th>Instalment</th><th>Closing Balance</th></tr></thead>
+				<tbody id="scheduleRows"></tbody>
+				<tfoot id="scheduleTotals"></tfoot>
+			</table>
+		</div>
+	</section>
+</div>
+
+@section Styles {
+	<link rel="stylesheet" href="~/css/loan-calculator.css" asp-append-version="true" />
+}
+
+@section Scripts {
+	<script src="~/js/loan-calculator.js" asp-append-version="true"></script>
+}

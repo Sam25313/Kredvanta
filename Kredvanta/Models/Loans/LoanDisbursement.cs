@@ -30,6 +30,14 @@ namespace Kredvanta.Models.Loans
 
         public string? RecipientAccount { get; set; }
 
+        [MaxLength(100)]
+        public string? MpesaConversationId { get; set; }
+
+        [MaxLength(100)]
+        public string? MpesaOriginatorConversationId { get; set; }
+
+        public int? MpesaResultCode { get; set; }
+
         public string ProcessedByUserId { get; set; } = string.Empty;
 
         public ApplicationUser? ProcessedByUser { get; set; }

@@ -14,8 +14,7 @@ namespace Kredvanta.Controllers
     [Authorize]
     public class LoanProductsController : Controller
     {
-        private const string StaffRoles =
-            $"{AppRoles.Administrator},{AppRoles.CreditManager}";
+        private const string StaffRoles = AppRoles.Administrator;
 
         private const string ProductViewerRoles =
             $"{AppRoles.Administrator},{AppRoles.CreditManager},{AppRoles.LoanOfficer}," +
@@ -139,7 +138,8 @@ namespace Kredvanta.Controllers
                 MinimumAmount = model.MinimumAmount,
                 MaximumAmount = model.MaximumAmount,
 
-                AnnualInterestRate = model.AnnualInterestRate,
+                InterestRate = model.InterestRate,
+                InterestRateBasis = model.InterestRateBasis,
                 InterestMethod = model.InterestMethod,
                 RepaymentFrequency = model.RepaymentFrequency,
 
@@ -188,7 +188,8 @@ namespace Kredvanta.Controllers
                 MinimumAmount = product.MinimumAmount,
                 MaximumAmount = product.MaximumAmount,
 
-                AnnualInterestRate = product.AnnualInterestRate,
+                InterestRate = product.InterestRate,
+                InterestRateBasis = product.InterestRateBasis,
                 InterestMethod = product.InterestMethod,
                 RepaymentFrequency = product.RepaymentFrequency,
 
@@ -234,7 +235,8 @@ namespace Kredvanta.Controllers
             product.MinimumAmount = model.MinimumAmount;
             product.MaximumAmount = model.MaximumAmount;
 
-            product.AnnualInterestRate = model.AnnualInterestRate;
+            product.InterestRate = model.InterestRate;
+            product.InterestRateBasis = model.InterestRateBasis;
             product.InterestMethod = model.InterestMethod;
             product.RepaymentFrequency = model.RepaymentFrequency;
 
@@ -353,7 +355,8 @@ namespace Kredvanta.Controllers
             p.Category,
             p.MinimumAmount,
             p.MaximumAmount,
-            p.AnnualInterestRate,
+            p.InterestRate,
+            InterestRateBasis = p.InterestRateBasis.ToString(),
             InterestMethod = p.InterestMethod.ToString(),
             RepaymentFrequency = p.RepaymentFrequency.ToString(),
             p.MinimumTermPeriods,
@@ -379,9 +382,12 @@ namespace Kredvanta.Controllers
                 ModelState.AddModelError(nameof(model.Category),
                     "Please specify the product category.");
 
-            if (model.AnnualInterestRate < 0)
-                ModelState.AddModelError(nameof(model.AnnualInterestRate),
+            if (model.InterestRate < 0)
+                ModelState.AddModelError(nameof(model.InterestRate),
                     "Interest rate cannot be negative.");
+
+            if (!Enum.IsDefined(model.InterestRateBasis))
+                ModelState.AddModelError(nameof(model.InterestRateBasis), "Select a valid interest-rate basis.");
 
             if (model.IsAvailableForApplication && !model.IsActive)
                 ModelState.AddModelError(nameof(model.IsAvailableForApplication),

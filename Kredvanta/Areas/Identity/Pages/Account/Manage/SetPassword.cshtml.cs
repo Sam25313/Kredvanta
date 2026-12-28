@@ -49,7 +49,7 @@ public class SetPasswordModel : PageModel
         ///     directly from your code. This API may change or be removed in future releases.
         /// </summary>
         [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 8)]
         [DataType(DataType.Password)]
         [Display(Name = "New password")]
         public string NewPassword { get; set; } = default!;
@@ -105,9 +105,20 @@ public class SetPasswordModel : PageModel
             return Page();
         }
 
-        await _signInManager.RefreshSignInAsync(user);
-        StatusMessage = "Your password has been set.";
+        user.MustChangePassword = false;
+        var updateUserResult = await _userManager.UpdateAsync(user);
+        if (!updateUserResult.Succeeded)
+        {
+            foreach (var error in updateUserResult.Errors)
+            {
+                ModelState.AddModelError(string.Empty, error.Description);
+            }
+            return Page();
+        }
 
-        return RedirectToPage();
+        await _signInManager.SignOutAsync();
+        TempData["StatusMessage"] = "Your password has been set. Sign in with your new password.";
+
+        return RedirectToPage("/Account/Login", new { area = "Identity" });
     }
 }

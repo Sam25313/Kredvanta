@@ -10,7 +10,7 @@ using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Controllers;
 
-[Authorize(Roles = AppRoles.FinanceOfficer)]
+[Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.FinanceOfficer},{AppRoles.Auditor}")]
 [Route("staff/repayments")]
 public class StaffRepaymentsController : Controller
 {
@@ -26,7 +26,9 @@ public class StaffRepaymentsController : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index(string? q, bool overdueOnly = false)
     {
-        var loans = _db.Loans.AsNoTracking().Where(l => l.Status == LoanStatus.Active || l.Status == LoanStatus.Overdue);
+        var loans = _db.Loans.AsNoTracking();
+        if (!User.IsInRole(AppRoles.Auditor))
+            loans = loans.Where(l => l.Status == LoanStatus.Active || l.Status == LoanStatus.Overdue);
         if (overdueOnly) loans = loans.Where(l => l.Status == LoanStatus.Overdue);
         if (!string.IsNullOrWhiteSpace(q))
             loans = loans.Where(l => l.LoanNumber.Contains(q) || l.Borrower.BorrowerNumber.Contains(q) ||
@@ -63,12 +65,14 @@ public class StaffRepaymentsController : Controller
             Payments = payments,
             IdempotencyKey = Guid.NewGuid().ToString("N"),
             Schedule = loan.RepaymentSchedules.OrderBy(s => s.InstallmentNumber).ToList(),
-            CanRecord = loan.Status is LoanStatus.Active or LoanStatus.Overdue
-                        && loan.Borrower.ApplicationUserId != UserId
+            CanRecord = (User.IsInRole(AppRoles.Administrator) || User.IsInRole(AppRoles.FinanceOfficer)) &&
+                        (loan.Status is LoanStatus.Active or LoanStatus.Overdue) &&
+                        loan.Borrower.ApplicationUserId != UserId
         });
     }
 
     [HttpPost("{id:guid}/pay")]
+    [Authorize(Roles = $"{AppRoles.Administrator},{AppRoles.FinanceOfficer}")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Pay(Guid id, RecordPaymentRequest request)
     {
@@ -79,6 +83,7 @@ public class StaffRepaymentsController : Controller
     }
 
     [HttpPost("{id:guid}/reverse/{repaymentId:guid}")]
+    [Authorize(Roles = AppRoles.FinanceOfficer)]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reverse(Guid id, Guid repaymentId, string? reason)
     {

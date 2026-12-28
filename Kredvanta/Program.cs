@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Kredvanta.Authorization;
 using Kredvanta.Data;
@@ -5,6 +6,7 @@ using Kredvanta.Data.Seed;
 using Kredvanta.Models.Identity;
 using Kredvanta.Services.Audit;
 using Kredvanta.Services.Credit;
+using Kredvanta.Services.Calculator;
 using Kredvanta.Services.Documents;
 using Kredvanta.Services.Eligibility;
 using Kredvanta.Services.Journey;
@@ -16,8 +18,10 @@ using Kredvanta.Services.Staff;
 using Kredvanta.Services.Contracts;
 using Kredvanta.Services.Disbursement;
 using Kredvanta.Services.Repayments;
+using Kredvanta.Services.Payments;
 using Kredvanta.Services.Documents.Screening;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Policy;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -39,6 +43,7 @@ builder.Services
     .AddDefaultIdentity<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
+        options.ClaimsIdentity.RoleClaimType = ClaimTypes.Role;
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
         options.Password.RequireUppercase = true;
@@ -50,13 +55,16 @@ builder.Services
     })
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
+builder.Services.AddScoped<IUserClaimsPrincipalFactory<ApplicationUser>, ApplicationUserClaimsPrincipalFactory>();
 
 // 3. GOOGLE (optional)
 var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
 var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+var googleAuthenticationConfigured = false;
 
 if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
 {
+    googleAuthenticationConfigured = true;
     builder.Services.AddAuthentication().AddGoogle(options =>
     {
         options.ClientId = googleClientId;
@@ -82,8 +90,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 // 5. AUTHORIZATION
 builder.Services.AddAuthorization(options =>
 {
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireRole(AppRoles.All)
+        .Build();
+    options.AddPolicy("ApplicationRole", policy => policy.RequireRole(AppRoles.All));
     options.AddPolicy("CaseReader", policy => policy.RequireRole(AppRoles.CaseReaders));
+    options.AddPolicy("StaffWorkspace", policy => policy.RequireRole(AppRoles.StaffMembers));
 });
+builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AuditingAuthorizationMiddlewareResultHandler>();
 builder.Services.AddScoped<IAuthorizationHandler, LoanApplicationAuthorizationHandler>();
 builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.Zero);
 builder.Services.AddScoped<IStaffManagementService, StaffManagementService>();
@@ -124,9 +138,22 @@ builder.Services.AddRateLimiter(o =>
 // 6. APPLICATION SERVICES
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddScoped<ILoanCalculatorService, LoanCalculatorService>();
 builder.Services.AddScoped<IUserRoleReader, UserRoleReader>();
 builder.Services.AddScoped<IApplicationWorkflowService, ApplicationWorkflowService>();
 builder.Services.AddScoped<IDisbursementService, DisbursementService>();
+builder.Services.Configure<MpesaOptions>(builder.Configuration.GetSection(MpesaOptions.SectionName));
+builder.Services.AddHttpClient("Daraja", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<MpesaStkPushClient>();
+builder.Services.AddSingleton<IMpesaService>(services => services.GetRequiredService<MpesaStkPushClient>());
+builder.Services.AddSingleton<IMpesaStkPushClient>(services => services.GetRequiredService<MpesaStkPushClient>());
+builder.Services.AddScoped<IMpesaRepaymentService, MpesaRepaymentService>();
+builder.Services.AddHttpClient<IMpesaDisbursementClient, MpesaDisbursementClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<IBusinessFundingService, BusinessFundingService>();
 builder.Services.AddScoped<ITransitionGuard, DisbursementGuard>();
 builder.Services.AddScoped<ITransitionGuard, RequiredDocumentsGuard>();
 builder.Services.AddScoped<ITransitionGuard, ProductAvailabilityGuard>();
@@ -143,6 +170,7 @@ builder.Services.AddScoped<IBorrowerJourneyService, BorrowerJourneyService>();
 
 builder.Services.AddScoped<IAppraisalService, AppraisalService>();
 builder.Services.AddScoped<ITransitionGuard, AssessmentGuard>();
+builder.Services.AddScoped<ITransitionGuard, KycGuard>();
 builder.Services.AddScoped<IApprovalService, ApprovalService>();
 builder.Services.AddScoped<IOfferService, OfferService>();
 builder.Services.AddScoped<ITransitionGuard, AgreementReadinessGuard>();
@@ -164,6 +192,23 @@ builder.Services.AddControllersWithViews(options =>
 builder.Services.AddRazorPages();
 
 var app = builder.Build();
+
+var mpesaOptions = builder.Configuration.GetSection(MpesaOptions.SectionName).Get<MpesaOptions>() ?? new MpesaOptions();
+if (!mpesaOptions.IsBusinessFundingStkConfigured && !app.Environment.IsDevelopment())
+{
+    app.Logger.LogWarning("M-Pesa STK for financial statement reports is not configured. Missing settings: {MissingSettings}",
+        string.Join(", ", mpesaOptions.GetBusinessFundingMissingSettings()));
+}
+if (!mpesaOptions.IsConfigured && !app.Environment.IsDevelopment())
+{
+    app.Logger.LogWarning("M-Pesa B2C is not configured. Loan payouts through M-Pesa will remain unavailable.");
+}
+
+if (!googleAuthenticationConfigured && !app.Environment.IsDevelopment())
+{
+    app.Logger.LogWarning(
+        "Google authentication is not configured. Set Authentication:Google:ClientId and Authentication:Google:ClientSecret to enable it.");
+}
 
 // Security headers (above static files so they get them too)
 app.Use(async (ctx, next) =>
@@ -207,6 +252,8 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseRateLimiter();          // after routing, before authentication
 app.UseAuthentication();
+app.UseMiddleware<PasswordChangeRequiredMiddleware>();
+app.UseMiddleware<AuditorReadOnlyMiddleware>();
 app.UseAuthorization();
 
 // 10. ROUTING

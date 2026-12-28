@@ -1,4 +1,5 @@
 ﻿
+using Kredvanta.Authorization;
 using Kredvanta.Data;
 using Kredvanta.Models.Borrowers;
 using Kredvanta.Models.Identity;
@@ -11,7 +12,7 @@ using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Controllers
 {
-    [Authorize(Roles = "Borrower")]
+    [Authorize(Roles = AppRoles.Borrower)]
     public class VerificationController : Controller
     {
         // --------------------------------------------------

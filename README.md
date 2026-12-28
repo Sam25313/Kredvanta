@@ -175,6 +175,8 @@ See [ROADMAP.md](docs/ROADMAP.md).
 | [Installation](docs/INSTALLATION.md) | Setup instructions |
 | [Features](docs/FEATURES.md) | Application functionality |
 | [Security](docs/SECURITY.md) | Security considerations |
+| [Financial statements](docs/financial-statements.md) | Borrower-prepared financial statement reports and M-Pesa payment setup |
+| [M-Pesa repayments](docs/mpesa-repayments.md) | Borrower STK Push repayment setup and callback workflow |
 | [Roadmap](docs/ROADMAP.md) | Development progress |
 
 ## Author

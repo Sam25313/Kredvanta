@@ -1,7 +1,10 @@
-﻿@using static Kredvanta.Models.Enums.LendingEnums
+﻿@using Kredvanta.Authorization
+@using static Kredvanta.Models.Enums.LendingEnums
 @model Kredvanta.Controllers.StaffRepaymentsController.LoanPage
 @{
-    ViewData["Title"] = Model.Loan.LoanNumber; var l = Model.Loan;
+    ViewData["Title"] = Model.Loan.LoanNumber;
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
+    var l = Model.Loan;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -94,7 +97,7 @@
                             }
                         </td>
                         <td class="pe-3">
-                            @if (p.Status == RepaymentStatus.Confirmed)
+                            @if (p.Status == RepaymentStatus.Confirmed && User.IsInRole(AppRoles.FinanceOfficer))
                             {
                                 <form method="post" asp-action="Reverse" asp-route-id="@l.Id" asp-route-repaymentId="@p.Id" class="d-flex gap-1"
                                       onsubmit="return confirm('Reverse this payment? The balance and schedule will be restored.');">

@@ -1,0 +1,22 @@
+@{
+	var alerts = new[]
+	{
+		(Key: "Success", Style: "success", Role: "status"),
+		(Key: "SuccessMessage", Style: "success", Role: "status"),
+		(Key: "Error", Style: "danger", Role: "alert"),
+		(Key: "ErrorMessage", Style: "danger", Role: "alert"),
+		(Key: "Warning", Style: "warning", Role: "alert"),
+		(Key: "InfoMessage", Style: "info", Role: "status")
+	};
+}
+
+@foreach (var alert in alerts)
+{
+	if (TempData[alert.Key] is string message && !string.IsNullOrWhiteSpace(message))
+	{
+		<div class="alert alert-@alert.Style alert-dismissible fade show" role="@alert.Role">
+			@message
+			<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+		</div>
+	}
+}

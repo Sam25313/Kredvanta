@@ -2,11 +2,11 @@
 @model Kredvanta.Controllers.StaffFinanceController.FinanceHome
 @{
     ViewData["Title"] = "Disbursements";
-    Layout = "_StaffLayout";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
 }
 
 <h2 class="fw-bold mb-1">Disbursements</h2>
-<p class="text-muted">Signed agreements waiting for the money to be sent, and what has been paid out recently.</p>
+<p class="text-muted">Signed agreements awaiting payout and recent manual or M-Pesa disbursements. M-Pesa payouts activate only after Safaricom confirms them.</p>
 
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white fw-bold">Ready to pay out</div>

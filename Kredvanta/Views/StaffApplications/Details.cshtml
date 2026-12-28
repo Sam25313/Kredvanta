@@ -5,31 +5,27 @@
 
 @{
     ViewData["Title"] = "Review " + Model.ApplicationNumber;
-    var canDecline = User.IsInRole(AppRoles.CreditManager) && Model.Status == LoanApplicationStatus.UnderReview;
-   // Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
-}
-@{
-    Layout = "_StaffLayout";
+    var canDecline = Model.CanDecline;
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_StaffLayout";
 }
 
 <div class="d-flex gap-2">
-@if (User.IsInRole("Administrator") || User.IsInRole("CreditAnalyst") || User.IsInRole("CreditManager"))
+@if (User.IsInRole(AppRoles.LoanOfficer) && Model.Status == LoanApplicationStatus.UnderReview)
 {
     <a class="btn btn-outline-primary"
        asp-controller="StaffAppraisal" asp-action="Index"
        asp-route-applicationId="@Model.Id">
-        <i class="bi bi-calculator me-1"></i> Appraisal
+        <i class="bi bi-calculator me-1"></i> Assess affordability
     </a>
 }
-@if (User.IsInRole("KYCOfficer") || User.IsInRole("VerificationOfficer")
-         || User.IsInRole("LoanOfficer") || User.IsInRole("CreditAnalyst"))
-    {
-        <a class="btn btn-outline-primary"
-           asp-controller="StaffVerification" asp-action="Case"
-           asp-route-applicationId="@Model.Id">
-            <i class="bi bi-patch-check me-1"></i> Verification
-        </a>
-    }
+@if (User.IsInRole(AppRoles.KycOfficer))
+{
+    <a class="btn btn-outline-primary"
+       asp-controller="StaffVerification" asp-action="Case"
+       asp-route-applicationId="@Model.Id">
+        <i class="bi bi-patch-check me-1"></i> Verification
+    </a>
+}
     <a asp-action="Index" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left me-1"></i> Queue
     </a>

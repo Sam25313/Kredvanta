@@ -9,15 +9,14 @@ public static class StaffRoleLabels
         AppRoles.Administrator => "Administrator",
         AppRoles.LoanOfficer => "Loan officer",
         AppRoles.KycOfficer => "KYC officer",
-        AppRoles.VerificationOfficer => "Verification officer",
-        AppRoles.CreditAnalyst => "Credit analyst",
         AppRoles.CreditManager => "Credit manager",
         AppRoles.FinanceOfficer => "Finance officer",
+        AppRoles.DisbursementOfficer => "Disbursement officer",
         AppRoles.Auditor => "Auditor",
         _ => role
     };
 
-    /// "Operations officer + Credit analyst"
+    /// "Loan officer + Credit manager"
     public static string Describe(IEnumerable<string> roles)
     {
         var left = roles.Where(r => r != AppRoles.Borrower).ToHashSet();

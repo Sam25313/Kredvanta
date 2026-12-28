@@ -6,6 +6,7 @@ using Kredvanta.Models.Applications;
 using Kredvanta.Models.Contracts;
 using Kredvanta.Models.Identity;
 using Kredvanta.Services.Audit;
+using Kredvanta.Services.Calculator;
 using Kredvanta.Services.Credit;
 using Kredvanta.Services.Workflow;
 using Microsoft.AspNetCore.Identity;
@@ -14,10 +15,10 @@ using static Kredvanta.Models.Enums.LendingEnums;
 
 namespace Kredvanta.Services.Contracts;
 
-public record OfferTerms(decimal Principal, decimal Rate, InterestMethod Method, RepaymentFrequency Frequency,
-    int Term, decimal Fee, decimal NetProceeds, decimal TotalInterest, decimal TotalRepayable,
-    decimal Instalment, DateOnly FirstDue, DateOnly Maturity, string? Conditions,
-    IReadOnlyList<ScheduleLine> Schedule);
+public record OfferTerms(decimal Principal, decimal Rate, InterestRateBasis RateBasis,
+    InterestMethod Method, RepaymentFrequency Frequency, int Term, decimal Fee, decimal NetProceeds,
+    decimal TotalInterest, decimal TotalRepayable, decimal Instalment, DateOnly FirstDue,
+    DateOnly Maturity, string? Conditions, IReadOnlyList<ScheduleLine> Schedule);
 
 public record OfferResult(bool Succeeded, string? Error = null, string? Message = null)
 {
@@ -43,10 +44,12 @@ public class OfferService : IOfferService
     private readonly UserManager<ApplicationUser> _users;
     private readonly IConfiguration _config;
     private readonly IHostEnvironment _env;
+    private readonly ILoanCalculatorService _calculator;
 
     public OfferService(ApplicationDbContext db, IApplicationWorkflowService workflow, IAuditService audit,
-        UserManager<ApplicationUser> users, IConfiguration config, IHostEnvironment env)
-    { _db = db; _workflow = workflow; _audit = audit; _users = users; _config = config; _env = env; }
+        UserManager<ApplicationUser> users, IConfiguration config, IHostEnvironment env,
+        ILoanCalculatorService calculator)
+    { _db = db; _workflow = workflow; _audit = audit; _users = users; _config = config; _env = env; _calculator = calculator; }
 
     // ---------- Preview / terms ----------
 
@@ -69,18 +72,19 @@ public class OfferService : IOfferService
         var first = firstDue ?? ScheduleCalculator.DueDate(today, p.RepaymentFrequency, 1);
         if (first <= today) return (null, "The first instalment date must be in the future.");
 
-        var schedule = ScheduleCalculator.Calculate(principal, p.AnnualInterestRate, app.RequestedTermPeriods,
-            p.RepaymentFrequency, p.InterestMethod, first);
+        var schedule = _calculator.CalculateSchedule(principal, app.InterestRateSnapshot,
+            app.InterestRateBasisSnapshot, app.RequestedTermPeriods, p.RepaymentFrequency,
+            app.InterestMethodSnapshot, first);
 
         var fee = Math.Round(principal * p.ProcessingFeePercentage / 100m + p.ProcessingFeeFixed, 2,
             MidpointRounding.AwayFromZero);
         var conditions = string.Join("; ", approvals.Where(a => !string.IsNullOrWhiteSpace(a.Conditions))
             .Select(a => a.Conditions!.Trim()).Distinct());
 
-        return (new OfferTerms(principal, p.AnnualInterestRate, p.InterestMethod, p.RepaymentFrequency,
-            app.RequestedTermPeriods, fee, principal - fee, schedule.TotalInterest, schedule.TotalRepayable,
-            schedule.RegularInstalment, first, schedule.Lines[^1].DueDate,
-            conditions.Length == 0 ? null : conditions, schedule.Lines), null);
+        return (new OfferTerms(principal, app.InterestRateSnapshot, app.InterestRateBasisSnapshot,
+            app.InterestMethodSnapshot, p.RepaymentFrequency, app.RequestedTermPeriods, fee,
+            principal - fee, schedule.TotalInterest, schedule.TotalRepayable, schedule.RegularInstalment,
+            first, schedule.Lines[^1].DueDate, conditions.Length == 0 ? null : conditions, schedule.Lines), null);
     }
 
     // ---------- Issue ----------
@@ -94,7 +98,7 @@ public class OfferService : IOfferService
         var app = await _db.LoanApplications.Include(a => a.LoanProduct)
             .FirstAsync(a => a.Id == applicationId, ct);
 
-        var days = _config.GetValue<int?>("Offers:ValidityDays") ?? 7;   // placeholder: confirm with policy
+        var days = _config.GetValue<int?>("Offers:ValidityDays") ?? 7;
         var version = (await _db.LoanOffers.Where(o => o.LoanApplicationId == applicationId)
             .MaxAsync(o => (int?)o.Version, ct) ?? 0) + 1;
 
@@ -109,7 +113,8 @@ public class OfferService : IOfferService
             ProductCodeSnapshot = app.LoanProduct.ProductCode,
             ProductNameSnapshot = app.LoanProduct.ProductName,
             Principal = t.Principal,
-            AnnualInterestRate = t.Rate,
+            InterestRate = t.Rate,
+            InterestRateBasis = t.RateBasis,
             InterestMethod = t.Method,
             RepaymentFrequency = t.Frequency,
             TermPeriods = t.Term,
@@ -133,7 +138,7 @@ public class OfferService : IOfferService
         }
 
         await _audit.LogAsync("OfferIssued", nameof(LoanOffer), offer.Id.ToString(), null,
-            new { version, t.Principal, t.Rate, t.Fee, t.TotalRepayable, offer.ExpiresAt }, ct);
+            new { ApplicationId = applicationId, version, t.Principal, t.Rate, t.Fee, t.TotalRepayable, offer.ExpiresAt }, ct);
         return OfferResult.Ok("Offer issued to the borrower.");
     }
 
@@ -178,7 +183,7 @@ public class OfferService : IOfferService
         }
 
         await _audit.LogAsync("OfferAccepted", nameof(LoanOffer), offer.Id.ToString(), null,
-            new { agreement.AgreementNumber, agreement.Sha256Hash }, ct);
+            new { ApplicationId = applicationId, agreement.AgreementNumber, agreement.Sha256Hash }, ct);
         return OfferResult.Ok("Offer accepted. Please read and sign the agreement.");
     }
 
@@ -201,7 +206,8 @@ public class OfferService : IOfferService
             return OfferResult.Fail(tr.Error ?? "The offer could not be declined.");
         }
 
-        await _audit.LogAsync("OfferDeclined", nameof(LoanOffer), offer.Id.ToString(), why, null, ct);
+        await _audit.LogAsync("OfferDeclined", nameof(LoanOffer), offer.Id.ToString(), why,
+            new { ApplicationId = applicationId, PreviousStatus = OfferStatus.Issued.ToString(), NewStatus = offer.Status.ToString() }, ct);
         return OfferResult.Ok("You declined the offer. Your application is closed.");
     }
 
@@ -232,7 +238,7 @@ public class OfferService : IOfferService
         {
             await _users.AccessFailedAsync(user);   // repeated failures lock the account
             await _audit.LogAsync("AgreementSignFailed", nameof(LoanAgreement), agreement.Id.ToString(),
-                "Incorrect password at signing", null, ct);
+                "Incorrect password at signing", new { ApplicationId = applicationId, AgreementId = agreement.Id }, ct);
             return OfferResult.Fail("Incorrect password.");
         }
         await _users.ResetAccessFailedCountAsync(user);
@@ -260,7 +266,7 @@ public class OfferService : IOfferService
         }
 
         await _audit.LogAsync("AgreementSigned", nameof(LoanAgreement), agreement.Id.ToString(), null,
-            new { agreement.AgreementNumber, signature.Method, agreement.Sha256Hash }, ct);
+            new { ApplicationId = applicationId, agreement.AgreementNumber, signature.Method, agreement.Sha256Hash }, ct);
         return OfferResult.Ok("Agreement signed. Your loan is now being prepared for disbursement.");
     }
 

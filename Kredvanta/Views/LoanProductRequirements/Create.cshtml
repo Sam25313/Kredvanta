@@ -3,7 +3,7 @@
 @{
     var isEdit = Model.Id != Guid.Empty;
     ViewData["Title"] = isEdit ? "Edit Document Requirement" : "Add Document Requirement";
-    Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
+    Layout = User.IsInRole(AppRoles.Administrator) ? "_AdminLayout" : "_Layout";
 }
 
 <div class="container-fluid py-4">

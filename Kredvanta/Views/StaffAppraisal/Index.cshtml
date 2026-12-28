@@ -2,7 +2,6 @@
 @model Kredvanta.ViewModels.Staff.AppraisalPage
 @{
     ViewData["Title"] = "Appraisal " + Model.ApplicationNumber;
-    //Layout = User.IsInRole("Administrator") ? "_AdminLayout" : "_Layout";
     var p = Model.Preview;
     
 }
@@ -18,16 +17,27 @@
             <span class="text-muted ms-2">@Model.BorrowerName · @Model.ProductName · KES @Model.Amount.ToString("N2") · @Model.Term periods</span>
         </div>
         <div class="d-flex gap-2">
-            <a class="btn btn-outline-secondary" asp-controller="StaffVerification" asp-action="Case" asp-route-applicationId="@Model.ApplicationId">Verification</a>
+            @if (User.IsInRole(AppRoles.KycOfficer) || User.IsInRole(AppRoles.Administrator))
+            {
+                <a class="btn btn-outline-secondary" asp-controller="StaffVerification" asp-action="Case" asp-route-applicationId="@Model.ApplicationId">Verification</a>
+            }
             <a class="btn btn-outline-secondary" asp-controller="StaffApplications" asp-action="Details" asp-route-id="@Model.ApplicationId">Application</a>
         </div>
     </div>
 
     @if (!p.Ready)
     {
-        <div class="alert alert-warning">@p.BlockReason</div>
+        <div class="alert alert-warning" role="status">
+            <strong>Affordability assessment is waiting on a prerequisite.</strong>
+            <div>@p.BlockReason</div>
+            @if (p.BlockReason?.Contains("Employment must be independently verified", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                <div class="mt-2">A KYC Officer must record an independently sourced employment verification before affordability can be assessed. The application remains available in the review queue.</div>
+            }
+        </div>
     }
-    else
+
+    @if (p.Ready)
     {
         <div class="row g-4 mb-4">
             <div class="col-lg-6">
@@ -41,13 +51,13 @@
                             <dd class="col-6">KES @p.VerifiedNetIncome?.ToString("N2")</dd>
                             <dt class="col-6 text-muted">Declared net income</dt>
                             <dd class="col-6">KES @(p.DeclaredNetIncome?.ToString("N2") ?? "—")</dd>
-                            <dt class="col-6 text-muted">Regular instalment</dt>
+                            <dt class="col-6 text-muted">Amount payable per instalment</dt>
                             <dd class="col-6">KES @p.RegularInstalment.ToString("N2")</dd>
-                            <dt class="col-6 text-muted">Monthly equivalent</dt>
+                            <dt class="col-6 text-muted">Monthly amount payable (equivalent)</dt>
                             <dd class="col-6">KES @p.MonthlyEquivalent.ToString("N2")</dd>
-                            <dt class="col-6 text-muted">Total interest</dt>
+                            <dt class="col-6 text-muted">Interest alone</dt>
                             <dd class="col-6">KES @p.TotalInterest.ToString("N2")</dd>
-                            <dt class="col-6 text-muted">Total repayable</dt>
+                            <dt class="col-6 text-muted">Principal + interest (total repayable)</dt>
                             <dd class="col-6">KES @p.TotalRepayable.ToString("N2")</dd>
                             <dt class="col-6 text-muted">Processing fee</dt>
                             <dd class="col-6">KES @p.ProcessingFee.ToString("N2")</dd>
@@ -86,9 +96,11 @@
             </div>
         </div>
 
-        @if (Model.CanAssess)
+        }
+
+        @if (Model.CanAssess && p.Ready)
         {
-            <div class="card border-0 shadow-sm mb-4">
+                <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body">
                     <h5 class="fw-bold mb-1">Obligations from the statements</h5>
                     <p class="small text-muted">Take these from the verified bank and M-Pesa statements and payslips. Do not estimate.</p>
@@ -127,7 +139,6 @@
                     </form>
                 </div>
             </div>
-        }
     }
 
     @if (Model.Current is { } c)
@@ -137,7 +148,7 @@
                 <h5 class="fw-bold">Current assessment</h5>
                 @if (c.Stale)
                 {
-                    <div class="alert alert-danger py-1">The amount or term changed after this assessment. Reassess.</div>
+                    <div class="alert alert-danger py-1">The application request, verified employment income, or active credit policy changed after this assessment. Reassess before recommending.</div>
                 }
                 <dl class="row mb-2">
                     <dt class="col-3 text-muted">Recommendation</dt>

@@ -1,0 +1,48 @@
+@model Kredvanta.Controllers.AdminReportsController.ReportsViewModel
+@{
+	ViewData["Title"] = "Reports & Analytics";
+	Layout = "_AdminLayout";
+}
+
+<div class="container-fluid py-4">
+	<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+		<div>
+			<span class="text-primary fw-semibold small">REPORTING</span>
+			<h2 class="fw-bold mb-1">Reports &amp; Analytics</h2>
+			<p class="text-muted mb-0">Portfolio totals and downloadable operational data.</p>
+		</div>
+		<a asp-action="ApplicationsCsv" class="btn btn-primary">
+			<i class="bi bi-download me-2"></i>Export applications CSV
+		</a>
+	</div>
+
+	<div class="row g-3 mb-4">
+		<div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">Disbursed principal</div><h3 class="fw-bold text-primary">KES @Model.Disbursed.ToString("N2")</h3></div></div></div>
+		<div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">Outstanding</div><h3 class="fw-bold text-danger">KES @Model.Outstanding.ToString("N2")</h3></div></div></div>
+		<div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">Confirmed repayments</div><h3 class="fw-bold text-success">KES @Model.ConfirmedRepayments.ToString("N2")</h3></div></div></div>
+		<div class="col-md-3"><div class="card border-0 shadow-sm h-100"><div class="card-body"><div class="text-muted">Overdue loans</div><h3 class="fw-bold">@Model.OverdueLoans</h3></div></div></div>
+	</div>
+
+	<div class="row g-3">
+		<div class="col-md-6">
+			<div class="card border-0 shadow-sm h-100"><div class="card-body">
+				<h5 class="fw-bold mb-3">Applications by status</h5>
+				@foreach (var item in Model.ApplicationsByStatus)
+				{
+					<div class="d-flex justify-content-between border-bottom py-2"><span>@item.Name</span><strong>@item.Count</strong></div>
+				}
+				@if (!Model.ApplicationsByStatus.Any()) { <p class="text-muted mb-0">No applications.</p> }
+			</div></div>
+		</div>
+		<div class="col-md-6">
+			<div class="card border-0 shadow-sm h-100"><div class="card-body">
+				<h5 class="fw-bold mb-3">Loans by status</h5>
+				@foreach (var item in Model.LoansByStatus)
+				{
+					<div class="d-flex justify-content-between border-bottom py-2"><span>@item.Name</span><strong>@item.Count</strong></div>
+				}
+				@if (!Model.LoansByStatus.Any()) { <p class="text-muted mb-0">No loans.</p> }
+			</div></div>
+		</div>
+	</div>
+</div>

@@ -37,7 +37,9 @@ public class CreditPolicyController : Controller
 
         ViewBag.Layout = User.IsInRole(AppRoles.Administrator)
             ? "_AdminLayout"
-            : AppRoles.CaseReaders.Any(User.IsInRole) ? "_StaffLayout" : "_Layout";
+            : AppRoles.StaffMembers.Any(User.IsInRole)
+                ? "_StaffLayout"
+                : User.IsInRole(AppRoles.Borrower) ? "_BorrowerLayout" : "_Layout";
         return View(publication);
     }
 }

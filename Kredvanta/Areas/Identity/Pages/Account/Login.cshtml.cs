@@ -3,6 +3,7 @@ using Kredvanta.Authorization;
 using Kredvanta.Models.Identity;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -11,6 +12,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Kredvanta.Areas.Identity.Pages.Account
 {
+    [AllowAnonymous]
     public class LoginModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -37,6 +39,9 @@ namespace Kredvanta.Areas.Identity.Pages.Account
 
         [TempData]
         public string? ErrorMessage { get; set; }
+
+        [TempData]
+        public string? StatusMessage { get; set; }
 
         public class InputModel
         {
@@ -118,6 +123,11 @@ namespace Kredvanta.Areas.Identity.Pages.Account
 
             if (user == null || !user.IsActive)
             {
+                if (user is null)
+                    _logger.LogWarning("Login rejected because the account was not found.");
+                else
+                    _logger.LogWarning("Login rejected because account {UserId} is inactive.", user.Id);
+
                 ModelState.AddModelError(
                     string.Empty,
                     "Invalid login attempt or account is inactive.");
@@ -164,7 +174,13 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                 return RedirectToPage("./Lockout");
             }
 
-            // 6. Invalid credentials.
+            // 6. Invalid credentials or another Identity sign-in restriction.
+            if (result.IsNotAllowed)
+                _logger.LogWarning("Identity denied sign-in for user {UserId}.", user.Id);
+            else
+                _logger.LogWarning("Sign-in failed for user {UserId}; lockout={IsLockedOut}, twoFactor={RequiresTwoFactor}.",
+                    user.Id, result.IsLockedOut, result.RequiresTwoFactor);
+
             ModelState.AddModelError(
                 string.Empty,
                 "Invalid login attempt.");
@@ -180,6 +196,14 @@ namespace Kredvanta.Areas.Identity.Pages.Account
             ApplicationUser user)
         {
             var roles = await _userManager.GetRolesAsync(user);
+            if (user.MustChangePassword && !roles.Contains(AppRoles.Administrator))
+            {
+                var passwordPage = await _userManager.HasPasswordAsync(user)
+                    ? "/Identity/Account/Manage/ChangePassword"
+                    : "/Identity/Account/Manage/SetPassword";
+                return Redirect(passwordPage);
+            }
+
 
             // Administrator has the highest priority.
             if (roles.Contains(AppRoles.Administrator))
@@ -188,7 +212,7 @@ namespace Kredvanta.Areas.Identity.Pages.Account
                     "Index", "AdminDashboard");
             }
 
-            if (roles.Any(AppRoles.CaseReaders.Contains))
+            if (roles.Any(AppRoles.StaffMembers.Contains))
             {
                 return RedirectToAction(
                     "Index", "StaffHome");

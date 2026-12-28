@@ -112,11 +112,26 @@
 
     .slot-action {
         white-space: nowrap;
+        position: relative;
+        z-index: 3;
     }
 
         .slot-action .btn {
-            pointer-events: none;
+            pointer-events: auto;
         }
+
+    .camera-action {
+        position: relative;
+        z-index: 3;
+    }
+
+    #documentCameraVideo {
+        width: 100%;
+        max-height: 70vh;
+        object-fit: contain;
+        background: #111827;
+        border-radius: .75rem;
+    }
 
         .slot-action noscript button {
             position: relative;
@@ -312,6 +327,12 @@
                                     </div>
                                 }
 
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary mt-2 camera-action"
+                                        data-camera-trigger>
+                                    <i class="bi bi-camera me-1"></i>Take photo
+                                </button>
+
                                 <div class="small text-danger mt-1 d-none" data-error role="alert"></div>
                             </div>
 
@@ -341,6 +362,34 @@
                 Only authorised staff can open your documents.
             </p>
 
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="documentCameraModal" tabindex="-1" aria-labelledby="documentCameraTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold" id="documentCameraTitle">Take a document photo</h5>
+                    <div class="small text-muted" id="documentCameraLabel"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info small mb-3">
+                    Place the whole document on a flat surface. Use natural light and keep it in focus.
+                </div>
+                <video id="documentCameraVideo" playsinline muted autoplay></video>
+                <canvas id="documentCameraCanvas" class="d-none"></canvas>
+                <div class="text-danger small mt-2 d-none" id="documentCameraError" role="alert"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="documentCameraCapture">
+                    <i class="bi bi-camera-fill me-1"></i>Capture photo
+                </button>
+            </div>
         </div>
     </div>
 </div>
@@ -397,6 +446,85 @@
             });
 
             // Coming back with the browser's Back button should not show a stuck "Uploading" row.
+            const cameraModalElement = document.getElementById('documentCameraModal');
+            const cameraVideo = document.getElementById('documentCameraVideo');
+            const cameraCanvas = document.getElementById('documentCameraCanvas');
+            const cameraError = document.getElementById('documentCameraError');
+            const cameraLabel = document.getElementById('documentCameraLabel');
+            const cameraCapture = document.getElementById('documentCameraCapture');
+            let cameraStream = null;
+            let cameraTargetInput = null;
+            let cameraSlot = null;
+
+            function stopCamera() {
+                if (cameraStream) {
+                    cameraStream.getTracks().forEach(track => track.stop());
+                    cameraStream = null;
+                }
+                if (cameraVideo) cameraVideo.srcObject = null;
+            }
+
+            async function openCamera(slot) {
+                const input = slot.querySelector('.slot-input');
+                const name = slot.querySelector('.fw-semibold')?.textContent?.trim() || 'document';
+                cameraTargetInput = input;
+                cameraSlot = slot;
+                cameraLabel.textContent = name;
+                cameraError.classList.add('d-none');
+
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    cameraError.textContent = 'Live camera is not available here. Use Choose file or open this page over HTTPS.';
+                    cameraError.classList.remove('d-none');
+                    return;
+                }
+
+                try {
+                    cameraStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: { ideal: 'environment' } },
+                        audio: false
+                    });
+                    cameraVideo.srcObject = cameraStream;
+                    await cameraVideo.play();
+                } catch (error) {
+                    cameraError.textContent = 'Camera permission was not granted or no camera is available. Use Choose file instead.';
+                    cameraError.classList.remove('d-none');
+                }
+            }
+
+            document.querySelectorAll('[data-camera-trigger]').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    const slot = button.closest('[data-slot]');
+                    if (!cameraModalElement) return;
+                    const modal = bootstrap.Modal.getOrCreateInstance(cameraModalElement);
+                    modal.show();
+                    await openCamera(slot);
+                });
+            });
+
+            cameraModalElement?.addEventListener('hidden.bs.modal', stopCamera);
+
+            cameraCapture?.addEventListener('click', function () {
+                if (!cameraStream || !cameraVideo || cameraVideo.readyState < 2) {
+                    cameraError.textContent = 'The camera is not ready yet. Please wait a moment.';
+                    cameraError.classList.remove('d-none');
+                    return;
+                }
+
+                cameraCanvas.width = cameraVideo.videoWidth;
+                cameraCanvas.height = cameraVideo.videoHeight;
+                cameraCanvas.getContext('2d').drawImage(cameraVideo, 0, 0);
+
+                cameraCanvas.toBlob(function (blob) {
+                    if (!blob || !cameraTargetInput || !cameraSlot) return;
+                    const transfer = new DataTransfer();
+                    const fileName = 'document-photo-' + new Date().toISOString().replace(/[:.]/g, '-') + '.jpg';
+                    transfer.items.add(new File([blob], fileName, { type: 'image/jpeg' }));
+                    cameraTargetInput.files = transfer.files;
+                    cameraTargetInput.dispatchEvent(new Event('change', { bubbles: true }));
+                    bootstrap.Modal.getInstance(cameraModalElement)?.hide();
+                }, 'image/jpeg', 0.92);
+            });
+
             window.addEventListener('pageshow', function (e) {
                 if (e.persisted) window.location.reload();
             });

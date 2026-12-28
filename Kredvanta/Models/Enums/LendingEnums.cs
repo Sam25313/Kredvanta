@@ -16,6 +16,8 @@ public static class LendingEnums
 
     public enum InterestMethod { Flat, ReducingBalance }
 
+    public enum InterestRateBasis { PerAnnum, PerMonth }
+
     public enum RepaymentFrequency { Weekly, BiWeekly, Monthly }
 
     // APPEND ONLY. Never reorder or insert in the middle: values are stored as integers.
